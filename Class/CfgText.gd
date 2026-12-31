@@ -9,8 +9,55 @@ const LIST_SECTIONS = ["research", "sacrifices"] # KeeperFX empties these when a
 
 var text = ""
 var lines = []
-var sections = {} # {section: {"header": line number, "last_key": line number, "keys": {key: line number}, "list": [values], "comments": [comments]}}
+var sections = {} # {section: {"header": line number, "last_key": line number, "keys": {key: line number}, "list": [values], "entries": [line numbers], "comments": [comments]}}
 var comments = {}
+
+
+static func section_name(header):
+	return header.substr(1).split("]")[0].strip_edges().to_lower()
+
+
+static func list_at(rows, number):
+	for i in range(number, -1, -1):
+		var row = rows[i].strip_edges()
+		if row.begins_with("["):
+			var name = section_name(row)
+			return name if name in LIST_SECTIONS else ""
+	return ""
+
+
+static func common_tail(before, after, first = 0):
+	var tail = 0
+	var limit = min(before.size(), after.size()) - first
+	while tail < limit and before[-1 - tail] == after[-1 - tail]:
+		tail += 1
+	return tail
+
+
+# A list can grow or shrink, but its boundaries stay fixed.
+static func allows_edit(before, after):
+	var first = 0
+	var end = min(before.size(), after.size())
+	while first < end and before[first] == after[first]:
+		first += 1
+	var tail = common_tail(before, after, first)
+	if list_at(before, first - 1) != "":
+		for rows in [before, after]:
+			for i in range(first, rows.size() - tail):
+				if rows[i].strip_edges().begins_with("["):
+					return false
+		return true
+	if before.size() != after.size():
+		return false
+	for i in range(first, end - tail):
+		if before[i] == after[i]:
+			continue
+		var equals = before[i].find("=")
+		if equals < 0 or before[i].strip_edges().left(1) in ["[", ";"]:
+			return false
+		if not after[i].begins_with(before[i].left(equals + 1)):
+			return false
+	return true
 
 
 func _init(setText):
@@ -23,9 +70,9 @@ func _init(setText):
 		var line = {"text": lineText, "type": IGNORED, "section": sectionName, "key": "", "value": ""}
 		lines.append(line)
 		if lineText.begins_with("["):
-			sectionName = lineText.substr(1).split("]")[0].strip_edges().to_lower()
+			sectionName = section_name(lineText)
 			line.section = sectionName
-			section = {"header": number, "last_key": number, "keys": {}, "list": [], "comments": []}
+			section = {"header": number, "last_key": number, "keys": {}, "list": [], "entries": [], "comments": []}
 			if sections.has(sectionName):
 				section.erase("header") # A repeated section
 			else:
@@ -47,6 +94,7 @@ func _init(setText):
 			line.value = " ".join(words)
 			if sectionName in LIST_SECTIONS:
 				section.list.append(line.key + " " + line.value)
+				section.entries.append(number)
 			elif section.keys.has(line.key):
 				lines[section.keys[line.key]].type = IGNORED
 			section.keys[line.key] = number
@@ -78,9 +126,7 @@ func apply(over):
 				var section = sections[line.section]
 				end = output[section.last_key]
 				if line.section in LIST_SECTIONS and section.keys.empty() == false:
-					var first = section.header + 1
-					while lines[first].type != KEY:
-						first += 1
+					var first = section.entries[0]
 					for number in range(first, section.last_key + 1):
 						output[number].clear()
 					end = output[first - 1]

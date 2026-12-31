@@ -13,7 +13,10 @@ onready var oCfgFullText = Nodelist.list["oCfgFullText"]
 onready var oCfgFullMarks = Nodelist.list["oCfgFullMarks"]
 onready var oCfgMinimalLink = Nodelist.list["oCfgMinimalLink"]
 onready var oCfgMinimalText = Nodelist.list["oCfgMinimalText"]
-onready var oCfgMinimalMarks = Nodelist.list["oCfgMinimalMarks"]
+onready var oCfgActions = Nodelist.list["oCfgActions"]
+onready var oCfgResetLine = Nodelist.list["oCfgResetLine"]
+onready var oCfgResetList = Nodelist.list["oCfgResetList"]
+onready var oCfgEditHint = Nodelist.list["oCfgEditHint"]
 onready var oCfgMinimalTimer = Nodelist.list["oCfgMinimalTimer"]
 
 const COLOR_NORMAL = Color8(145, 142, 169)
@@ -29,13 +32,19 @@ var currentFile = "rules.cfg"
 var loadedText = ""
 var inherited # What the currently shown file gets from the game and the campaign
 var sources = [] # The line on the left for each line on the right
+var accepted = PoolStringArray()
+var defaults
+var editHint = ""
 
 
 func _ready():
 	connect("about_to_show", self, "refresh")
 	oCfgFileList.connect("item_selected", self, "_on_CfgFileList_item_selected")
 	oCfgFullText.connect("text_changed", self, "_on_CfgFullText_text_changed")
-	oCfgMinimalText.connect("cursor_changed", self, "_on_CfgMinimalText_cursor_changed")
+	oCfgFullText.connect("cursor_changed", self, "update_actions")
+	oCfgResetLine.connect("pressed", self, "reset_line")
+	oCfgResetList.connect("pressed", self, "reset_line", [true])
+	oCfgMinimalText.connect("gui_input", self, "_on_CfgMinimalText_gui_input")
 	oCfgMinimalTimer.connect("timeout", self, "update_minimal")
 	for link in [oCfgFullLink, oCfgMinimalLink]:
 		link.connect("pressed", self, "_on_link_pressed", [link])
@@ -191,6 +200,7 @@ func refresh():
 		show_file(files.keys()[0])
 	else:
 		oCfgFullText.readonly = true
+		oCfgActions.hide()
 
 
 func update_list_color(index):
@@ -203,11 +213,20 @@ func show_file(fileName):
 	var isAnotherFile = fileName != currentFile
 	currentFile = fileName
 	oCfgFileList.select(files.keys().find(fileName))
-	oCfgMinimalText.release_focus() # So that replacing its text isn't taken for a click on a line
 	oCfgFullText.readonly = is_cfg(fileName) == false
+	oCfgActions.visible = is_cfg(fileName)
 	loadedText = merge(layers).text if is_cfg(fileName) else read(layers[oConfigFileManager.LOAD_CFG_FXDATA])
 	inherited = merge(layers, get_saved_layer(layers))
 	var text = edits[fileName].text if edits.has(fileName) else loadedText
+	defaults = inherited if inherited.text.strip_edges() != "" else CfgText.new(loadedText)
+	accepted = text.split("\n")
+	var lists = PoolStringArray()
+	for name in CfgText.LIST_SECTIONS:
+		if defaults.sections.has(name):
+			lists.append("[" + name + "]")
+	editHint = "Edit values after ="
+	if not lists.empty():
+		editHint += "    Add or remove lines in " + " and ".join(lists)
 	if isAnotherFile or oCfgFullText.text != text:
 		var line = 0 if isAnotherFile else oCfgFullText.cursor_get_line()
 		var scroll = 0 if isAnotherFile else oCfgFullText.scroll_vertical
@@ -219,10 +238,12 @@ func show_file(fileName):
 		if path != "":
 			set_link(oCfgFullLink, path)
 			break
+	update_actions()
 	update_minimal()
 
 
 func update_minimal():
+	oCfgMinimalTimer.stop()
 	var layers = files[currentFile]
 	var savedPath = layers[get_saved_layer(layers)]
 	var minimal = {"text": read(savedPath), "changed": {}, "sources": []}
@@ -233,11 +254,6 @@ func update_minimal():
 	oCfgMinimalText.text = minimal.text
 	oCfgMinimalText.scroll_vertical = scroll
 	oCfgFullMarks.marked = minimal.changed
-	var marked = {}
-	for line in sources.size():
-		if minimal.changed.has(sources[line]):
-			marked[line] = true
-	oCfgMinimalMarks.marked = marked
 	if savedPath == "" and minimal.text != "" and oCurrentMap.path != "":
 		savedPath = oCurrentMap.path.get_basename() + "." + currentFile
 	set_link(oCfgMinimalLink, savedPath)
@@ -257,7 +273,88 @@ func _on_CfgFileList_item_selected(index):
 	show_file(oCfgFileList.get_item_text(index))
 
 
+func update_actions():
+	var number = oCfgFullText.cursor_get_line()
+	if oCfgFullText.readonly or number >= accepted.size():
+		return
+	var list = CfgText.list_at(accepted, number)
+	oCfgResetList.visible = list != ""
+	oCfgResetList.disabled = not defaults.sections.has(list)
+	oCfgEditHint.text = "Add, edit or remove lines" if list != "" else editHint
+	oCfgEditHint.hint_tooltip = oCfgEditHint.text
+	var row = accepted[number].strip_edges()
+	oCfgResetLine.disabled = row.empty() or row.begins_with("[") or row.begins_with(";")
+
+
+func section_end(cfg, header):
+	var end = header + 1
+	while end < cfg.lines.size() and not cfg.lines[end].text.begins_with("["):
+		end += 1
+	return end
+
+
+func reset_line(wholeList = false):
+	var first = oCfgFullText.cursor_get_line()
+	var current = CfgText.new(oCfgFullText.text)
+	var line = current.lines[first]
+	var section = defaults.sections.get(line.section)
+	var original = defaults.text.split("\n")
+	var end = first + 1
+	var replacement = PoolStringArray()
+	if wholeList:
+		first = current.sections[line.section].header + 1
+		end = section_end(current, first - 1)
+		for i in range(section.header + 1, section_end(defaults, section.header)):
+			replacement.append(original[i])
+	elif line.type != CfgText.KEY:
+		return
+	elif section != null:
+		if line.section in CfgText.LIST_SECTIONS:
+			# Match by position, accounting for an insertion before an unchanged tail.
+			var edited = current.sections[line.section]
+			var index = edited.entries.find(first)
+			var tail = CfgText.common_tail(edited.list, section.list)
+			if index >= edited.list.size() - tail:
+				return
+			if index < section.entries.size() - tail:
+				replacement.append(original[section.entries[index]])
+		elif section.keys.has(line.key):
+			replacement.append(original[section.keys[line.key]])
+	var rows = accepted
+	for i in range(end - 1, first - 1, -1):
+		rows.remove(i)
+	for i in replacement.size():
+		rows.insert(first + i, replacement[i])
+	if rows == accepted:
+		return
+	var scroll = oCfgFullText.scroll_vertical
+	oCfgFullText.text = "\n".join(rows)
+	oCfgFullText.cursor_set_line(min(first, rows.size() - 1))
+	oCfgFullText.scroll_vertical = scroll
+	oCfgFullText.grab_focus()
+	accept_rows(rows)
+
+
 func _on_CfgFullText_text_changed():
+	var rows = oCfgFullText.text.split("\n")
+	if rows == accepted:
+		return
+	if not CfgText.allows_edit(accepted, rows):
+		oCfgFullText.undo()
+		# Godot can group a protected keystroke with earlier valid edits.
+		if oCfgFullText.text != "\n".join(accepted):
+			var line = oCfgFullText.cursor_get_line()
+			var scroll = oCfgFullText.scroll_vertical
+			oCfgFullText.text = "\n".join(accepted)
+			oCfgFullText.cursor_set_line(line)
+			oCfgFullText.scroll_vertical = scroll
+		return
+	accept_rows(rows)
+
+
+func accept_rows(rows):
+	accepted = rows
+	update_actions()
 	if oCfgFullText.text == loadedText:
 		edits.erase(currentFile)
 	else:
@@ -267,8 +364,11 @@ func _on_CfgFullText_text_changed():
 	oCfgMinimalTimer.start() # Waits for a pause in typing, since large files take a moment
 
 
-func _on_CfgMinimalText_cursor_changed():
-	var line = oCfgMinimalText.cursor_get_line()
-	if oCfgMinimalText.has_focus() and line < sources.size() and sources[line] != -1:
+func _on_CfgMinimalText_gui_input(event):
+	if not (event is InputEventMouseButton and event.button_index == BUTTON_LEFT and event.pressed):
+		return
+	var line = int(oCfgMinimalText.get_line_column_at_pos(event.position).y)
+	if line >= 0 and line < sources.size() and sources[line] != -1:
+		oCfgFullText.deselect()
 		oCfgFullText.cursor_set_line(sources[line])
 		oCfgFullText.center_viewport_to_cursor()

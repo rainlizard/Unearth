@@ -7245,6 +7245,18 @@ custom_colors/font_color = Color( 1, 1, 1, 0.376471 )
 custom_colors/font_color_hover = Color( 1, 1, 1, 1 )
 underline = 2
 
+[node name="CfgActions" type="HBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
+
+[node name="CfgResetLine" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
+text = "Reset line"
+
+[node name="CfgResetList" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
+text = "Reset section"
+
+[node name="CfgEditHint" type="Label" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
+size_flags_horizontal = 3
+clip_text = true
+
 [node name="CfgFullText" type="TextEdit" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
 size_flags_vertical = 3
 highlight_current_line = true
@@ -7271,16 +7283,9 @@ underline = 2
 [node name="CfgMinimalText" type="TextEdit" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
 size_flags_vertical = 3
 readonly = true
-highlight_current_line = true
 syntax_highlighting = true
 show_line_numbers = true
 caret_blink = true
-
-[node name="CfgMinimalMarks" type="Control" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide/CfgMinimalText"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource( 47 )
 
 [node name="ResizeCurrentMapSize" type="WindowDialog" parent="Ui/UiSystem"]
 visible = true
