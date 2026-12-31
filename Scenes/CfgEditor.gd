@@ -340,11 +340,12 @@ func update_minimal(current = null):
 
 func set_link(link, path):
 	link.text = "" if path == "" else "/" + path.get_base_dir().get_file() + "/" + path.get_file()
-	link.hint_tooltip = path
+	link.set_meta("path", path)
+	link.hint_tooltip = "Do not edit the original file on disk.\nMake changes in the right pane instead." if link == oCfgFullLink else path
 
 
 func _on_link_pressed(link):
-	var path = link.hint_tooltip
+	var path = link.get_meta("path")
 	oMenu.open_externally(path if File.new().file_exists(path) else "", "Save the map to write this file.")
 
 
