@@ -2,7 +2,6 @@ extends "res://Scenes/LineOverlay.gd"
 # Greys out REM lines in its parent TextEdit, whose color regions can't begin with a letter
 
 func _ready():
-	color = Color.white
 	material = ShaderMaterial.new()
 	material.shader = preload("res://Shaders/rem_line.shader")
 	material.set_shader_param("background", get_parent().get_color("background_color"))

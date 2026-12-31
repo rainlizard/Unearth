@@ -1,7 +1,7 @@
 extends Control
 # Paints over the marked lines of its parent TextEdit
 
-var color = Color(0.6, 0.6, 1.0, 0.2)
+var color = Color.white
 var marked = {} setget set_marked # {line number: true}
 
 func _ready():
