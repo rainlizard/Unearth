@@ -398,11 +398,10 @@ func format_file_label(path):
 
 
 func _on_CfgHelpButton_pressed():
-	var help = "Edit the full configuration on the right. Unearth compares your changes with the settings inherited from the game and campaign."
-	help += "\n\nThe left pane shows what will be written when you save the map. You can edit it directly or click a setting to find it on the right."
-	help += "\n\nUse the arrow beside a changed setting to restore its default value. Where available, Reset section restores the entire section."
-	help += "\n\nCheck the path above the left pane. If the map has no file of its own and a campaign file exists, saving updates that campaign file for all maps that use it."
-	oMessage.big("Configuration editor help", help)
+	var help = "Change a default value in the right pane and the left pane updates automatically."
+	help += "\nYou can also edit the left pane directly or click a setting there to find it on the right."
+	help += "\n\nNo files change until you save the map. Only the settings shown in the left pane are saved."
+	oMessage.big("Help", help)
 
 
 func _on_link_pressed():
