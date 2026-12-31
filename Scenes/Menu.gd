@@ -58,7 +58,7 @@ const MENU_TOOLTIPS = {
 	"Export preview": "Save a rendered picture of the map as a .png.",
 	"Update all slabs": "Place every slab again to rebuild its look, objects or data. You choose what to reset.",
 	"Slabset": "Edit how slabs look: slabset, columns, cubes and textures.",
-	"Config": "Edit the map's .cfg files.",
+	"Config": "Edit the map's .cfg and .toml files.",
 	"Open DKScript file": "Open the map's .txt script in your default text editor, or create one.",
 	"Open Lua file": "Open the map's .lua script in your default text editor, or create one.",
 	"Open log": "Open KEEPERFX.LOG from the game folder.",
