@@ -174,9 +174,6 @@ func find_files(mapPath):
 						continue
 					found[fileName] = no_layers()
 				found[fileName][folder[0]] = path
-	for fileName in found.keys(): # Only .cfg files have a merged view. List other files when something overrides them.
-		if is_cfg(fileName) == false and is_overridden(found[fileName]) == false:
-			found.erase(fileName)
 	return found
 
 
@@ -186,10 +183,6 @@ func no_layers():
 
 func is_cfg(fileName):
 	return fileName.get_extension() == "cfg"
-
-
-func is_overridden(layers):
-	return layers[oConfigFileManager.LOAD_CFG_CAMPAIGN] != "" or layers[oConfigFileManager.LOAD_CFG_CURRENT_MAP] != ""
 
 
 # A campaign's file is edited in place, unless the map has its own
