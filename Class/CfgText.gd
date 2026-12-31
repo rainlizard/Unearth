@@ -41,21 +41,24 @@ static func allows_edit(before, after):
 	while first < end and before[first] == after[first]:
 		first += 1
 	var tail = common_tail(before, after, first)
-	if list_at(before, first - 1) != "":
+	var inList = list_at(before, first - 1) != ""
+	if inList:
 		for rows in [before, after]:
 			for i in range(first, rows.size() - tail):
 				if rows[i].strip_edges().begins_with("["):
 					return false
-		return true
 	if before.size() != after.size():
-		return false
+		return inList
 	for i in range(first, end - tail):
 		if before[i] == after[i]:
 			continue
 		var equals = before[i].find("=")
-		if equals < 0 or before[i].strip_edges().left(1) in ["[", ";"]:
+		if equals < 0 or before[i].strip_edges().left(1) in ["[", ";"] or not after[i].begins_with(before[i].left(equals + 1)):
+			if inList: # List entries can be replaced entirely.
+				continue
 			return false
-		if not after[i].begins_with(before[i].left(equals + 1)):
+		var valueStart = equals + 1
+		if before[i].substr(valueStart, 1) == " " and after[i].substr(valueStart, 1) != " ":
 			return false
 	return true
 
