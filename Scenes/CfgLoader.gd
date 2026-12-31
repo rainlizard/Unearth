@@ -46,7 +46,12 @@ func start(mapPath):
 			mod_zip_paths = Utils.get_filetype_in_directory(mods_dir, "zip", true)
 			mod_zip_paths.sort()
 	var campaign_cfg = load_cfgs(mapPath, mod_zip_paths)
-	load_creature_stats_data(mapPath, campaign_cfg, mod_zip_paths)
+	var discovered = {}
+	if oCurrentFormat.selected == Constants.KfxFormat:
+		discovered = discover_creatures(mapPath, campaign_cfg.get("common", {}))
+	for species in discovered:
+		register_creature(species)
+	load_creature_stats_data(mapPath, campaign_cfg, mod_zip_paths, discovered)
 	oCustomSlabSystem.load_unearth_custom_slabs_file()
 	Settings.load_slab_doodads()
 	oPlacingSettings.update_doodads()
@@ -317,7 +322,76 @@ func load_creatures_data(cfg): # 3ms
 			newSprite = old_data[Things.SPRITE]
 		Things.DATA_CREATURE[creature_id] = [newName, newSprite, "CREATURE"]
 
-func load_creature_stats_data(mapPath, campaign_cfg, mod_zip_paths):
+func next_type_id(data):
+	var next_id = 1
+	for id in data:
+		next_id = max(next_id, id + 1)
+	return next_id
+
+func get_mod_order():
+	var order = {}
+	var file = File.new()
+	if file.open(oGame.GAME_DIRECTORY.plus_file("mods/load_order.cfg"), File.READ) != OK:
+		return order
+	var section = ""
+	for line in file.get_as_text().split("\n"):
+		line = line.split(";")[0].strip_edges()
+		if line.begins_with("["):
+			section = line.trim_prefix("[").trim_suffix("]").to_lower()
+			order[section] = []
+		elif line != "" and order.has(section):
+			order[section].append(line)
+	file.close()
+	return order
+
+# Folders KeeperFX searches for creature files, in order: [path, filename prefix]
+func get_creature_sources(mapPath, common):
+	var root = oGame.GAME_DIRECTORY
+	var pack_dir = common.get("CREATURES_LOCATION", "")
+	var levels_dir = common.get("LEVELS_LOCATION", "")
+	var map_prefix = mapPath.get_file().get_basename().to_lower() + "."
+	var mod_order = get_mod_order()
+	var sources = [[root.plus_file("creatrs"), ""]]
+	for stage in ["after_base", "after_campaign", "after_map"]:
+		if stage == "after_campaign" and pack_dir != "":
+			sources.append([root.plus_file(pack_dir), ""])
+		elif stage == "after_map" and mapPath != "":
+			sources.append([mapPath.get_base_dir(), map_prefix])
+		for mod in mod_order.get(stage, []):
+			var mod_dir = root.plus_file("mods").plus_file(mod)
+			sources.append([mod_dir.plus_file("creatrs"), ""])
+			if pack_dir != "":
+				sources.append([mod_dir.plus_file(pack_dir), ""])
+			if levels_dir != "" and mapPath != "":
+				sources.append([mod_dir.plus_file(levels_dir), map_prefix])
+	return sources
+
+# KeeperFX registers every creature file with an [attributes] section. Returns {name: path} for those missing from creature.cfg.
+func discover_creatures(mapPath, common):
+	var discovered = {}
+	var dir = Directory.new()
+	for source in get_creature_sources(mapPath, common):
+		if not dir.dir_exists(source[0]):
+			continue
+		var paths = Utils.get_filetype_in_directory(source[0], "cfg")
+		paths.sort_custom(self, "path_precedes")
+		for path in paths:
+			var file = path.get_file()
+			if not file.to_lower().begins_with(source[1]):
+				continue
+			var species = file.substr(source[1].length()).get_basename().to_upper()
+			if not ("_" + species).is_valid_identifier() or species.length() >= 64 or species == "NOCREATURE":
+				continue
+			if Things.find_subtype_by_name(Things.TYPE.CREATURE, species) != null or not oReadCfg.read_dkcfg_file(path, false).config.has("attributes"):
+				continue
+			if not discovered.has(species) and Things.DATA_CREATURE.size() + discovered.size() <= Things.MAX_CREATURES:
+				discovered[species] = path
+	return discovered
+
+func register_creature(species):
+	Things.DATA_CREATURE[next_type_id(Things.DATA_CREATURE)] = [species, get_sprite(species, -1), "CREATURE"]
+
+func load_creature_stats_data(mapPath, campaign_cfg, mod_zip_paths, discovered):
 	var data = {}
 	var paths = {}
 	load_creature_stats_dir(data, oGame.GAME_DIRECTORY.plus_file("creatrs"), paths)
@@ -334,6 +408,10 @@ func load_creature_stats_data(mapPath, campaign_cfg, mod_zip_paths):
 			var file = path.get_file()
 			if file.to_lower().begins_with(lower_map_file_prefix):
 				load_creature_stats_file(data, file.substr(map_file_prefix.length()), path, paths)
+	for species in discovered: # Creatures that only exist in a mod
+		var file = species.to_lower() + ".cfg"
+		if not data.has(file):
+			load_creature_stats_file(data, file, discovered[species], paths)
 	oConfigFileManager.current_data["creature_stats"] = data
 	oConfigFileManager.current_data["creature_stats_paths"] = paths
 	var sprite_data = data.duplicate(true)
