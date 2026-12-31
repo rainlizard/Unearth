@@ -7210,7 +7210,7 @@ margin_top = 3024.0
 margin_right = -969.0
 margin_bottom = 3924.0
 rect_min_size = Vector2( 800, 400 )
-window_title = "Config files"
+window_title = "Config"
 resizable = true
 script = ExtResource( 91 )
 
