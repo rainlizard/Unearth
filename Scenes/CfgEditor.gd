@@ -341,7 +341,7 @@ func update_minimal(current = null):
 func set_link(link, path):
 	link.text = "" if path == "" else "/" + path.get_base_dir().get_file() + "/" + path.get_file()
 	link.set_meta("path", path)
-	link.hint_tooltip = "Do not edit the original file on disk.\nMake changes in the right pane instead." if link == oCfgFullLink else path
+	link.hint_tooltip = "Do not edit the original file on disk." if link == oCfgFullLink else path
 
 
 func _on_link_pressed(link):
