@@ -40,6 +40,7 @@ var editHint = ""
 func _ready():
 	connect("about_to_show", self, "refresh")
 	oCfgFileList.connect("item_selected", self, "_on_CfgFileList_item_selected")
+	oCfgFileList.connect("gui_input", self, "_on_CfgFileList_gui_input")
 	oCfgFullText.connect("text_changed", self, "_on_CfgFullText_text_changed")
 	oCfgFullText.connect("cursor_changed", self, "update_actions")
 	oCfgResetLine.connect("pressed", self, "reset_line")
@@ -181,23 +182,38 @@ func get_minimal_text(fileName, layers, savedLayer):
 func refresh():
 	for textEdit in [oCfgFullText, oCfgMinimalText]:
 		textEdit.add_font_override("font", oScriptTextEdit.get_font("font"))
-	while oCfgFileList.get_item_count() > files.size(): # Reusing the items keeps the list's scroll
-		oCfgFileList.remove_item(files.size())
-	for index in files.size():
-		var fileName = files.keys()[index]
+	var names = []
+	var creatures = []
+	for fileName in files:
+		var basePath = files[fileName][oConfigFileManager.LOAD_CFG_FXDATA]
+		if basePath.get_base_dir().get_file() == "creatrs":
+			creatures.append(fileName)
+		else:
+			names.append(fileName)
+	if not names.empty() and not creatures.empty():
+		names.append("")
+	names.append_array(creatures)
+	while oCfgFileList.get_item_count() > names.size(): # Reusing the items keeps the list's scroll
+		oCfgFileList.remove_item(names.size())
+	for index in names.size():
+		var fileName = names[index]
 		if index == oCfgFileList.get_item_count():
 			oCfgFileList.add_item(fileName)
 		oCfgFileList.set_item_text(index, fileName)
+		oCfgFileList.set_item_selectable(index, fileName != "")
+		if fileName == "":
+			oCfgFileList.set_item_tooltip(index, "")
+			continue
 		var tooltip = PoolStringArray()
 		for path in files[fileName].values():
 			if path != "":
 				tooltip.append(path)
 		oCfgFileList.set_item_tooltip(index, "\n".join(tooltip))
 		update_list_color(index)
-	if files.has(currentFile):
-		show_file(currentFile)
-	elif files.empty() == false:
-		show_file(files.keys()[0])
+	if not names.empty():
+		var selected = currentFile if files.has(currentFile) else names[0]
+		oCfgFileList.select(names.find(selected))
+		show_file(selected)
 	else:
 		oCfgFullText.readonly = true
 		oCfgActions.hide()
@@ -212,7 +228,6 @@ func show_file(fileName):
 	var layers = files[fileName]
 	var isAnotherFile = fileName != currentFile
 	currentFile = fileName
-	oCfgFileList.select(files.keys().find(fileName))
 	oCfgFullText.readonly = is_cfg(fileName) == false
 	oCfgActions.visible = is_cfg(fileName)
 	loadedText = merge(layers).text if is_cfg(fileName) else read(layers[oConfigFileManager.LOAD_CFG_FXDATA])
@@ -267,6 +282,19 @@ func set_link(link, path):
 func _on_link_pressed(link):
 	var path = link.hint_tooltip
 	oMenu.open_externally(path if File.new().file_exists(path) else "", "Save the map to write this file.")
+
+
+# ItemList stops at nonselectable rows when navigating with the arrow keys.
+func _on_CfgFileList_gui_input(event):
+	var step = int(event.is_action_pressed("ui_down", true)) - int(event.is_action_pressed("ui_up", true))
+	if step == 0 or not oCfgFileList.is_anything_selected():
+		return
+	var next = oCfgFileList.get_selected_items()[0] + step
+	if next > 0 and next < oCfgFileList.get_item_count() - 1 and not oCfgFileList.is_item_selectable(next):
+		oCfgFileList.accept_event()
+		oCfgFileList.select(next + step)
+		oCfgFileList.ensure_current_is_visible()
+		_on_CfgFileList_item_selected(next + step)
 
 
 func _on_CfgFileList_item_selected(index):
