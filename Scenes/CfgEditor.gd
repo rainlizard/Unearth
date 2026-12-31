@@ -23,9 +23,11 @@ const COLOR_MODIFIED = Color.white
 const COLOR_MODIFIED_ROW = Color8(18, 17, 35) # Added to the background, which brightens it by 1.4, 1.4, 1.7 like other modified panels
 
 var files = {} # {name: {LOAD_CFG_FXDATA: path, LOAD_CFG_CAMPAIGN: path, LOAD_CFG_CURRENT_MAP: path}}, each loaded over the previous. "" for those that don't exist.
-var edits = {} # {name: {"loaded": text before editing, "text": text}}, written when the map is saved
+var edits = {} # Full text before and after editing, plus the exact override when edited on the right
 var currentFile = "rules.cfg"
 var loadedText = ""
+var loadedMinimal = ""
+var minimalText = ""
 var inherited # What the currently shown file gets from the game and the campaign
 var sources = [] # The line on the left for each line on the right
 var accepted = PoolStringArray()
@@ -41,6 +43,8 @@ func _ready():
 	oCfgFullText.connect("cursor_changed", self, "update_actions")
 	oCfgResetList.connect("pressed", self, "reset_section")
 	oCfgMinimalText.connect("gui_input", self, "_on_CfgMinimalText_gui_input")
+	oCfgMinimalText.connect("text_changed", self, "_on_CfgMinimalText_text_changed")
+	oCfgMinimalText.connect("focus_entered", self, "_on_CfgMinimalText_focus_entered")
 	oCfgMinimalTimer.connect("timeout", self, "update_minimal")
 	oCfgFullLink.hint_tooltip = "Do not edit the original file on disk."
 	oCfgMinimalLink.connect("pressed", self, "_on_link_pressed")
@@ -154,7 +158,7 @@ func find_files(mapPath):
 						continue
 					found[fileName] = no_layers()
 				found[fileName][folder[0]] = path
-	for fileName in found.keys(): # Only .cfg files can be edited here, so the game's other files are just listed when something overrides them
+	for fileName in found.keys(): # Only .cfg files have a merged view. List other files when something overrides them.
 		if is_cfg(fileName) == false and is_overridden(found[fileName]) == false:
 			found.erase(fileName)
 	return found
@@ -192,14 +196,14 @@ func merge(layers, stopLayer = -1):
 	for layer in layers:
 		if layer == stopLayer:
 			break
-		merged = load_layer(merged, layers[layer])
+		merged = load_layer(merged, read(layers[layer]))
 	return merged
 
 
-func load_layer(base, path):
-	if path == "":
+func load_layer(base, text):
+	if text == "":
 		return base
-	var over = CfgText.new(read(path))
+	var over = CfgText.new(text)
 	return over if base.text.strip_edges() == "" else CfgText.new(base.apply(over))
 
 
@@ -212,8 +216,12 @@ func get_text(fileName):
 # What to write to the given layer so that it has the edits. The layers can have changed since, by the Slabset window or by saving into another campaign.
 func get_minimal_text(fileName, layers, savedLayer):
 	var edit = edits[fileName]
-	var text = CfgText.new(edit.text)
+	if not is_cfg(fileName):
+		return edit.minimal
 	var merged = merge(layers)
+	if edit.has("minimal") and merged.text == edit.loaded and savedLayer == get_saved_layer(layers):
+		return edit.minimal
+	var text = CfgText.new(edit.text)
 	if merged.text != "" and merged.text != edit.loaded:
 		text = CfgText.new(merged.apply(CfgText.new(text.diff(CfgText.new(edit.loaded)).text)))
 	return text.diff(merge(layers, savedLayer)).text
@@ -256,6 +264,7 @@ func refresh():
 		show_file(selected)
 	else:
 		oCfgFullText.readonly = true
+		oCfgMinimalText.readonly = true
 		oCfgResetList.hide()
 
 
@@ -269,26 +278,35 @@ func show_file(fileName):
 	var isAnotherFile = fileName != currentFile
 	currentFile = fileName
 	oCfgFullText.readonly = is_cfg(fileName) == false
+	oCfgMinimalText.readonly = false
 	oCfgResetList.hide()
 	var savedLayer = get_saved_layer(layers)
 	inherited = merge(layers, savedLayer)
-	var loaded = load_layer(inherited, layers[savedLayer]) if is_cfg(fileName) else inherited
+	loadedMinimal = read(layers[savedLayer]).replace("\r", "")
+	var loaded = load_layer(inherited, loadedMinimal) if is_cfg(fileName) else inherited
 	loadedText = loaded.text if is_cfg(fileName) else read(layers[oConfigFileManager.LOAD_CFG_FXDATA])
 	var text = edits[fileName].text if edits.has(fileName) else loadedText
 	defaults = inherited if inherited.text.strip_edges() != "" else loaded
+	set_full_text(text, isAnotherFile)
+	if isAnotherFile:
+		oCfgMinimalText.clear_undo_history()
+	for path in layers.values():
+		if path != "":
+			oCfgFullLink.text = format_path(path)
+			break
+	var override = edits[fileName].get("minimal") if edits.has(fileName) else loadedMinimal
+	update_minimal(loaded if text == loadedText else null, override)
+
+
+func set_full_text(text, isAnotherFile = false):
 	accepted = text.split("\n")
 	if isAnotherFile or oCfgFullText.text != text:
 		var line = 0 if isAnotherFile else oCfgFullText.cursor_get_line()
 		var scroll = 0 if isAnotherFile else oCfgFullText.scroll_vertical
 		replace_text(oCfgFullText, text)
-		oCfgFullText.cursor_set_line(line)
+		oCfgFullText.cursor_set_line(min(line, accepted.size() - 1))
 		oCfgFullText.scroll_vertical = scroll
-	for path in layers.values():
-		if path != "":
-			oCfgFullLink.text = format_path(path)
-			break
 	update_actions()
-	update_minimal(loaded if text == loadedText else null)
 
 
 # Godot 3 is slow to replace thousands of lines through the undo stack. MENU_CLEAR clears them directly.
@@ -301,29 +319,32 @@ func replace_text(textEdit, text):
 	textEdit.clear_undo_history()
 
 
-func update_minimal(current = null):
+func update_minimal(current = null, override = null):
 	oCfgMinimalTimer.stop()
 	var layers = files[currentFile]
 	var savedPath = layers[get_saved_layer(layers)]
-	var minimal = {"text": "", "changed": {}, "sources": []}
+	var minimal = {"text": "", "sources": []}
+	var marked = {}
 	resetLines.clear()
-	if not is_cfg(currentFile):
-		minimal.text = read(savedPath)
-	else:
+	if is_cfg(currentFile):
 		if current == null:
 			current = CfgText.new(oCfgFullText.text)
 		minimal = current.diff(inherited)
-		var changes = minimal if defaults == inherited else current.diff(defaults)
-		for line in changes.changed:
+		marked = minimal.changed if defaults == inherited else current.diff(defaults).changed
+		for line in marked:
 			if current.lines[line].type == CfgText.KEY:
 				resetLines[line] = true
+	minimalText = minimal.text if override == null else override
 	sources = minimal.sources
-	var scroll = oCfgMinimalText.scroll_vertical
-	replace_text(oCfgMinimalText, minimal.text)
-	oCfgMinimalText.scroll_vertical = scroll
-	oCfgFullMarks.marked = minimal.changed
+	if is_cfg(currentFile) and minimalText != minimal.text:
+		sources = current.sources_for(CfgText.new(minimalText))
+	if oCfgMinimalText.text != minimalText:
+		var scroll = oCfgMinimalText.scroll_vertical
+		replace_text(oCfgMinimalText, minimalText)
+		oCfgMinimalText.scroll_vertical = scroll
+	oCfgFullMarks.marked = marked
 	oCfgFullText.update()
-	if savedPath == "" and minimal.text != "" and oCurrentMap.path != "":
+	if savedPath == "" and minimalText != "" and oCurrentMap.path != "":
 		savedPath = oCurrentMap.path.get_basename() + "." + currentFile
 	oCfgMinimalLink.text = format_path(savedPath)
 	oCfgMinimalLink.hint_tooltip = savedPath
@@ -435,13 +456,36 @@ func accept_rows(rows):
 		resetLines.clear()
 	accepted = rows
 	update_actions()
-	if oCfgFullText.text == loadedText:
+	record_edit()
+	oCfgMinimalTimer.start() # Waits for a pause in typing, since large files take a moment
+
+
+func record_edit(override = null):
+	if oCfgFullText.text == loadedText and (override == null or override == loadedMinimal):
 		edits.erase(currentFile)
 	else:
 		edits[currentFile] = {"loaded": loadedText, "text": oCfgFullText.text}
+		if override != null:
+			edits[currentFile].minimal = override
 		oEditor.mapHasBeenEdited = true
 	update_list_color(oCfgFileList.get_selected_items()[0])
-	oCfgMinimalTimer.start() # Waits for a pause in typing, since large files take a moment
+
+
+func _on_CfgMinimalText_focus_entered():
+	if not oCfgMinimalTimer.is_stopped():
+		update_minimal()
+
+
+func _on_CfgMinimalText_text_changed():
+	if oCfgMinimalText.text == minimalText:
+		return
+	minimalText = oCfgMinimalText.text
+	var current = null
+	if is_cfg(currentFile):
+		current = load_layer(inherited, minimalText)
+		set_full_text(current.text)
+	record_edit(minimalText)
+	update_minimal(current, minimalText)
 
 
 func _on_CfgMinimalText_gui_input(event):

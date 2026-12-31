@@ -198,6 +198,28 @@ func diff(inherited):
 	return {"text": "\n".join(output), "changed": changed, "sources": sources}
 
 
+# A hand-written override may have a different order and spacing from diff().
+func sources_for(over):
+	var sources = []
+	var entry = 0
+	for line in over.lines:
+		var number = -1
+		var section = sections.get(line.section)
+		if section != null:
+			if line.type == SECTION:
+				number = section.header
+				entry = 0
+			elif line.type == KEY:
+				if line.section in LIST_SECTIONS:
+					if entry < section.entries.size():
+						number = section.entries[entry]
+					entry += 1
+				else:
+					number = section.keys.get(line.key, -1)
+		sources.append(number)
+	return sources
+
+
 func is_list_changed(before, after, inheritedComments):
 	for comment in after.comments:
 		if inheritedComments.has(comment) == false:
