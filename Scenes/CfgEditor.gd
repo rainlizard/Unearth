@@ -398,11 +398,10 @@ func format_file_label(path):
 
 
 func _on_CfgHelpButton_pressed():
-	var help = "Edit the defaults on the right to update the left pane automatically."
-	help += "\nEdit the left pane directly or click a setting to find it on the right."
-	help += "\n\nOnly what's on the left is saved. Edits on the right never change the game's original config files, even when you save the map."
+	var help = "The right pane contains all the default values. Edit them to update the left pane automatically."
+	help += "\nEditing the right pane does not modify the /fxdata/ files, so don't worry about that."
+	help += "\nSome lines in the right pane are not editable. But the values are."
 	oMessage.big("Help", help)
-
 
 func _on_link_pressed():
 	var path = oCfgMinimalLink.hint_tooltip
