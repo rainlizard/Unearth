@@ -19,6 +19,8 @@ onready var oCfgMinimalTimer = Nodelist.list["oCfgMinimalTimer"]
 const COLOR_NORMAL = Color8(145, 142, 169)
 const COLOR_OVERRIDDEN = Color.white
 const COLOR_COMMENT = Color8(110, 108, 125)
+const COLOR_VARIABLE = Color("#87bfff")
+const COLOR_VALUE = Color("#ffdf80")
 const COLOR_SECTION = Color("#ff9ea3")
 
 var files = {} # {name: {LOAD_CFG_FXDATA: path, LOAD_CFG_CAMPAIGN: path, LOAD_CFG_CURRENT_MAP: path}}, each loaded over the previous. "" for those that don't exist.
@@ -38,8 +40,37 @@ func _ready():
 	for link in [oCfgFullLink, oCfgMinimalLink]:
 		link.connect("pressed", self, "_on_link_pressed", [link])
 	for textEdit in [oCfgFullText, oCfgMinimalText]:
+		for color in ["font_color", "font_color_readonly", "number_color"]:
+			textEdit.add_color_override(color, COLOR_VARIABLE)
+		textEdit.add_color_region("=", "", Color.transparent, true)
+		textEdit.connect("draw", self, "draw_values", [textEdit])
 		textEdit.add_color_region(";", "", COLOR_COMMENT, true)
 		textEdit.add_color_region("[", "]", COLOR_SECTION)
+
+
+# Godot 3 can't start a comment inside a value region. Draw that region using TextEdit's glyph positions.
+func draw_values(textEdit):
+	var font = textEdit.get_font("font")
+	var baseline = font.get_ascent() + int((textEdit.get_line_height() - font.get_height()) / 2)
+	var first = int(textEdit.scroll_vertical)
+	var end = min(textEdit.get_line_count(), first + textEdit.get_visible_rows() + 2)
+	for line in range(first, end):
+		var row = textEdit.get_line(line)
+		var equals = row.find("=")
+		var comment = row.find(";")
+		if equals < 0 or (comment >= 0 and comment < equals) or row.strip_edges().begins_with("["):
+			continue
+		var color = textEdit.get_color("symbol_color")
+		for column in range(equals, row.length()):
+			if column == equals + 1:
+				color = COLOR_VALUE
+			if column == comment:
+				color = COLOR_COMMENT
+			if row[column] <= " ":
+				continue
+			var rect = textEdit.get_rect_at_line_column(line, column)
+			if rect.position.x >= 0:
+				textEdit.draw_char(font, rect.position + Vector2(0, baseline), row[column], "", color)
 
 
 func start(mapPath): # A map was opened
