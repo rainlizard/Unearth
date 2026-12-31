@@ -45,8 +45,10 @@ func _ready():
 	oCfgResetList.connect("pressed", self, "reset_section")
 	oCfgMinimalText.connect("gui_input", self, "_on_CfgMinimalText_gui_input")
 	oCfgMinimalTimer.connect("timeout", self, "update_minimal")
-	for link in [oCfgFullLink, oCfgMinimalLink]:
-		link.connect("pressed", self, "_on_link_pressed", [link])
+	oCfgFullLink.disabled = true
+	oCfgFullLink.mouse_default_cursor_shape = Control.CURSOR_ARROW
+	oCfgFullLink.hint_tooltip = "Do not edit the original file on disk."
+	oCfgMinimalLink.connect("pressed", self, "_on_link_pressed")
 	for textEdit in [oCfgFullText, oCfgMinimalText]:
 		textEdit.add_color_override("background_color", oScriptTextEdit.get_color("background_color"))
 		for color in ["font_color", "font_color_readonly", "number_color"]:
@@ -295,7 +297,7 @@ func show_file(fileName):
 		oCfgFullText.scroll_vertical = scroll
 	for path in layers.values():
 		if path != "":
-			set_link(oCfgFullLink, path)
+			oCfgFullLink.text = format_path(path)
 			break
 	update_actions()
 	update_minimal(loaded if text == loadedText else null)
@@ -335,17 +337,16 @@ func update_minimal(current = null):
 	oCfgFullText.update()
 	if savedPath == "" and minimal.text != "" and oCurrentMap.path != "":
 		savedPath = oCurrentMap.path.get_basename() + "." + currentFile
-	set_link(oCfgMinimalLink, savedPath)
+	oCfgMinimalLink.text = format_path(savedPath)
+	oCfgMinimalLink.hint_tooltip = savedPath
 
 
-func set_link(link, path):
-	link.text = "" if path == "" else "/" + path.get_base_dir().get_file() + "/" + path.get_file()
-	link.set_meta("path", path)
-	link.hint_tooltip = "Do not edit the original file on disk." if link == oCfgFullLink else path
+func format_path(path):
+	return "" if path == "" else "/" + path.get_base_dir().get_file() + "/" + path.get_file()
 
 
-func _on_link_pressed(link):
-	var path = link.get_meta("path")
+func _on_link_pressed():
+	var path = oCfgMinimalLink.hint_tooltip
 	oMenu.open_externally(path if File.new().file_exists(path) else "", "Save the map to write this file.")
 
 
