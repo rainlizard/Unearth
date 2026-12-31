@@ -1,6 +1,7 @@
 extends WindowDialog
 onready var oViewerThingList = Nodelist.list["oViewerThingList"]
 onready var oViewerPreview = Nodelist.list["oViewerPreview"]
+onready var oViewerBackground = Nodelist.list["oViewerBackground"]
 onready var oViewerAnimationList = Nodelist.list["oViewerAnimationList"]
 onready var oViewerSoundList = Nodelist.list["oViewerSoundList"]
 onready var oViewerAudio = Nodelist.list["oViewerAudio"]
@@ -25,6 +26,13 @@ var speed = 0
 var time = 0.0
 var direction = 4.0 # 0 to 8, where 4 faces the viewer
 var tilt = 0.0 # 0 is first person, 1 is top-down
+
+func _ready():
+	oViewerPreview.color = get_stylebox("panel").bg_color
+	oViewerBackground.color = oViewerPreview.color
+
+func _on_ViewerBackground_color_changed(color):
+	oViewerPreview.color = color
 
 func open():
 	animation_loader = AnimationLoader.new()

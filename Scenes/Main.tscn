@@ -7907,7 +7907,7 @@ margin_right = 220.0
 margin_bottom = 580.0
 rect_min_size = Vector2( 220, 0 )
 
-[node name="ViewerPreview" type="Control" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer"]
+[node name="ViewerPreview" type="ColorRect" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer"]
 margin_left = 224.0
 margin_right = 796.0
 margin_bottom = 580.0
@@ -7923,17 +7923,30 @@ rect_min_size = Vector2( 180, 0 )
 
 [node name="ViewerAnimationList" type="ItemList" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer"]
 margin_right = 180.0
-margin_bottom = 288.0
+margin_bottom = 272.0
 size_flags_vertical = 3
 allow_reselect = true
 
 [node name="ViewerSoundList" type="ItemList" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer"]
-margin_top = 292.0
+margin_top = 276.0
 margin_right = 180.0
-margin_bottom = 580.0
+margin_bottom = 548.0
 size_flags_vertical = 3
 allow_reselect = true
 fixed_icon_size = Vector2( 16, 16 )
+
+[node name="BackgroundRow" type="HBoxContainer" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer"]
+margin_top = 552.0
+margin_right = 180.0
+margin_bottom = 580.0
+
+[node name="Label" type="Label" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/BackgroundRow"]
+text = "Background"
+
+[node name="ViewerBackground" type="ColorPickerButton" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/BackgroundRow"]
+rect_min_size = Vector2( 48, 28 )
+size_flags_horizontal = 3
+edit_alpha = false
 
 [node name="ViewerAudio" type="AudioStreamPlayer" parent="Ui/UiSystem/AnimationViewer"]
 
@@ -9162,6 +9175,7 @@ margin_bottom = 40.0
 [connection signal="gui_input" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/ViewerPreview" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerPreview_gui_input"]
 [connection signal="item_selected" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/ViewerAnimationList" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerAnimationList_item_selected"]
 [connection signal="item_selected" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/ViewerSoundList" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerSoundList_item_selected"]
+[connection signal="color_changed" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/BackgroundRow/ViewerBackground" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerBackground_color_changed"]
 [connection signal="about_to_show" from="Ui/UiSystem/ConfigFilesListWindow" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigFilesListWindow_about_to_show"]
 [connection signal="pressed" from="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer4/PanelContainer3/ConfigLinkData" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigLinkData_pressed"]
 [connection signal="pressed" from="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer/PanelContainer3/ConfigLinkFxData" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigLinkFxData_pressed"]
