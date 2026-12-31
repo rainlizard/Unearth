@@ -9162,7 +9162,6 @@ margin_bottom = 40.0
 [connection signal="gui_input" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/ViewerPreview" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerPreview_gui_input"]
 [connection signal="item_selected" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/ViewerAnimationList" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerAnimationList_item_selected"]
 [connection signal="item_selected" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/ViewerSoundList" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerSoundList_item_selected"]
-[connection signal="finished" from="Ui/UiSystem/AnimationViewer/ViewerAudio" to="Ui/UiSystem/AnimationViewer" method="play_next_sound"]
 [connection signal="about_to_show" from="Ui/UiSystem/ConfigFilesListWindow" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigFilesListWindow_about_to_show"]
 [connection signal="pressed" from="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer4/PanelContainer3/ConfigLinkData" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigLinkData_pressed"]
 [connection signal="pressed" from="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer/PanelContainer3/ConfigLinkFxData" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigLinkFxData_pressed"]

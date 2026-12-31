@@ -25,7 +25,6 @@ var speed = 0
 var time = 0.0
 var direction = 4.0 # 0 to 8, where 4 faces the viewer
 var tilt = 0.0 # 0 is first person, 1 is top-down
-var sound_queue = []
 
 func open():
 	animation_loader = AnimationLoader.new()
@@ -157,17 +156,19 @@ func _on_ViewerPreview_gui_input(event):
 		tilt = clamp(tilt + event.relative.y / 100, 0, 1)
 
 func _on_ViewerSoundList_item_selected(index):
-	var value = thing.sounds[oViewerSoundList.get_item_text(index)]
-	sound_queue = sound_loader.get_sounds(value, oViewerThingList.get_item_metadata(oViewerThingList.get_selected_items()[0])[1])
-	if sound_queue.empty():
-		oMessage.quick("Sound not found: " + str(value))
-	play_next_sound()
-
-func play_next_sound(): # Plays all variants of a sound
-	oViewerAudio.stream = sound_queue.pop_front()
-	if oViewerAudio.stream != null:
-		oViewerAudio.play()
+	var variants = oViewerSoundList.get_item_metadata(index)
+	if variants == null:
+		var value = thing.sounds[oViewerSoundList.get_item_text(index)]
+		var folder = oViewerThingList.get_item_metadata(oViewerThingList.get_selected_items()[0])[1]
+		variants = sound_loader.get_sounds(value, folder)
+		if variants.empty():
+			oViewerAudio.stop()
+			oMessage.quick("Sound not found: " + str(value))
+			return
+		oViewerSoundList.set_item_metadata(index, variants)
+	oViewerAudio.stream = variants.pop_front()
+	variants.append(oViewerAudio.stream)
+	oViewerAudio.play()
 
 func _on_AnimationViewer_popup_hide():
-	sound_queue.clear()
 	oViewerAudio.stop()
