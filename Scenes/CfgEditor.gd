@@ -371,12 +371,15 @@ func update_minimal(current = null, override = null):
 	oCfgFullText.update()
 	if savedPath == "" and minimalText != "" and oCurrentMap.path != "":
 		savedPath = oCurrentMap.path.get_basename() + "." + currentFile
-	oCfgMinimalLink.text = format_path(savedPath)
+	oCfgMinimalLink.text = format_file_label(savedPath)
 	oCfgMinimalLink.hint_tooltip = savedPath
 
 
-func format_path(path):
-	return "" if path == "" else "/" + path.get_base_dir().get_file() + "/" + path.get_file()
+func format_file_label(path):
+	var label = "(Your file)"
+	if path == "":
+		return label
+	return "/%s/%s %s" % [path.get_base_dir().get_file(), path.get_file(), label]
 
 
 func _on_link_pressed():
