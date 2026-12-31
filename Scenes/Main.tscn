@@ -7238,12 +7238,6 @@ margin_right = 160.0
 margin_bottom = 880.0
 rect_min_size = Vector2( 160, 0 )
 
-[node name="CfgRestoreButton" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer"]
-visible = false
-size_flags_vertical = 0
-hint_tooltip = "Show both config panels."
-text = "->"
-
 [node name="HSplitContainer" type="HSplitContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer"]
 margin_left = 170.0
 margin_right = 1580.0
@@ -7253,20 +7247,13 @@ size_flags_horizontal = 3
 [node name="CfgFullSide" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer"]
 margin_right = 699.0
 margin_bottom = 880.0
-rect_min_size = Vector2( 200, 0 )
+rect_min_size = Vector2( 128, 0 )
 size_flags_horizontal = 3
 
 [node name="CfgActions" type="HBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
 margin_right = 699.0
 margin_bottom = 27.0
 alignment = 2
-
-[node name="CfgCollapseButton" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
-text = "<-"
-
-[node name="CfgExpandButton" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
-hint_tooltip = "Show only the full config."
-text = "->"
 
 [node name="CfgResetList" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
 margin_left = 571.0
@@ -7294,12 +7281,15 @@ script = ExtResource( 47 )
 margin_left = 711.0
 margin_right = 1410.0
 margin_bottom = 880.0
-rect_min_size = Vector2( 200, 0 )
+rect_min_size = Vector2( 128, 0 )
 size_flags_horizontal = 3
 
-[node name="CfgMinimalLink" type="LinkButton" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
+[node name="CfgLinkClip" type="Control" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
+rect_min_size = Vector2( 0, 21 )
+rect_clip_content = true
+
+[node name="CfgMinimalLink" type="LinkButton" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide/CfgLinkClip"]
 margin_bottom = 21.0
-size_flags_horizontal = 0
 custom_colors/font_color = Color( 1, 1, 1, 0.376471 )
 custom_colors/font_color_hover = Color( 1, 1, 1, 1 )
 underline = 2
