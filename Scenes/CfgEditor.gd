@@ -19,11 +19,8 @@ onready var oCfgResetList = Nodelist.list["oCfgResetList"]
 onready var oCfgEditHint = Nodelist.list["oCfgEditHint"]
 onready var oCfgMinimalTimer = Nodelist.list["oCfgMinimalTimer"]
 
-const COLOR_BACKGROUND = Color("#2c2a32")
 const COLOR_NORMAL = Color8(145, 142, 169)
-const COLOR_VALUE = Color8(148, 145, 159)
 const COLOR_COMMENT = Color8(105, 102, 121) # COLOR_NORMAL greyed out like the script editor's REM lines
-const COLOR_SECTION = Color("#ff9ea3")
 const COLOR_MODIFIED = Color.white
 const COLOR_MODIFIED_ROW = Color8(18, 17, 35) # Added to the background, which brightens it by 1.4, 1.4, 1.7 like other modified panels
 
@@ -51,19 +48,19 @@ func _ready():
 	for link in [oCfgFullLink, oCfgMinimalLink]:
 		link.connect("pressed", self, "_on_link_pressed", [link])
 	for textEdit in [oCfgFullText, oCfgMinimalText]:
-		textEdit.add_color_override("background_color", COLOR_BACKGROUND)
+		textEdit.add_color_override("background_color", oScriptTextEdit.get_color("background_color"))
 		for color in ["font_color", "font_color_readonly", "number_color"]:
-			textEdit.add_color_override(color, COLOR_NORMAL)
+			textEdit.add_color_override(color, oScriptTextEdit.get_color("function_color"))
 		textEdit.add_color_region("=", "", Color.transparent, true)
 		textEdit.connect("draw", self, "draw_values", [textEdit])
 		textEdit.add_color_region(";", "", COLOR_COMMENT, true)
-		textEdit.add_color_region("[", "]", COLOR_SECTION)
+		textEdit.add_color_region("[", "]", oScriptTextEdit.get_color("font_color"))
 	oCfgFullMarks.color = COLOR_MODIFIED_ROW
 	oCfgFullMarks.material = CanvasItemMaterial.new()
 	oCfgFullMarks.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 
 
-# Godot 3 can't start a comment inside a value region, or color a single line. Draw those using TextEdit's glyph positions.
+# Godot 3 can't start a comment inside a value region, so draw values using TextEdit's glyph positions.
 func draw_values(textEdit):
 	var font = textEdit.get_font("font")
 	var baseline = font.get_ascent() + int((textEdit.get_line_height() - font.get_height()) / 2)
@@ -73,17 +70,14 @@ func draw_values(textEdit):
 		var row = textEdit.get_line(line)
 		var equals = row.find("=")
 		var comment = row.find(";")
-		var modified = textEdit == oCfgFullText and oCfgFullMarks.is_marked(line)
-		if modified:
-			equals = 0
-		elif equals < 0 or (comment >= 0 and comment < equals) or row.strip_edges().begins_with("["):
+		if equals < 0 or (comment >= 0 and comment < equals) or row.strip_edges().begins_with("["):
 			continue
-		var color = COLOR_VALUE
+		var color = oScriptTextEdit.get_color("symbol_color")
 		for column in range(equals, row.length()):
+			if column == equals + 1:
+				color = oScriptTextEdit.get_color("number_color")
 			if column == comment:
 				color = COLOR_COMMENT
-			if modified:
-				color = COLOR_MODIFIED
 			if row[column] <= " ":
 				continue
 			var rect = textEdit.get_rect_at_line_column(line, column)
