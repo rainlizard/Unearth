@@ -242,6 +242,7 @@ func get_all_texture_map_files(config_dirs, mapPath):
 
 
 func load_objects_data(cfg): # 10ms
+	oConfigFileManager.current_data["objects.cfg"] = cfg
 	for section in cfg:
 		if section.begins_with("object"):
 			var id = int(section)
@@ -329,6 +330,7 @@ func load_terrain_data(cfg): # 4ms
 
 
 func load_creatures_data(cfg): # 3ms
+	oConfigFileManager.current_data["creature.cfg"] = cfg
 	var creatures = cfg.get("common", {}).get("Creatures", [])
 	if creatures.empty():
 		return

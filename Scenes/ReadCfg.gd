@@ -53,7 +53,7 @@ func read_dkcfg_file(file_path: String, showTiming = true) -> Dictionary:
 			continue
 		
 		var key = stripped.substr(0, delimiter_pos).strip_edges()
-		var value = stripped.substr(delimiter_pos + 1).strip_edges()
+		var value = stripped.substr(delimiter_pos).lstrip("= \t") # KeeperFX also accepts multiple "="
 		
 		if not config.has(current_section):
 			continue

@@ -36,6 +36,7 @@ onready var oGridDataWindow = Nodelist.list["oGridDataWindow"]
 onready var oInstanceListWindow = Nodelist.list["oInstanceListWindow"]
 onready var oUndoStates = Nodelist.list["oUndoStates"]
 onready var oSortCreatureStats = Nodelist.list["oSortCreatureStats"]
+onready var oAnimationViewer = Nodelist.list["oAnimationViewer"]
 onready var oConfigFilesListWindow = Nodelist.list["oConfigFilesListWindow"]
 onready var oChangelogWindow = Nodelist.list["oChangelogWindow"]
 onready var oCfgEditor = Nodelist.list["oCfgEditor"]
@@ -66,6 +67,7 @@ const MENU_TOOLTIPS = {
 	"Instance list": "List the map's action points, hero gates, creatures and objects.",
 	"Grid data": "Show the raw values of one of the map's files, such as .slb or .own, over the map.",
 	"Creature stats": "Compare one stat across all creatures.",
+	"Animation viewer": "Play the animations and sounds of creatures and objects.",
 	"Workshop": "Open the KeeperFX workshop website to find and share maps.",
 }
 
@@ -79,7 +81,7 @@ func _ready():
 	add_menu_items(oMenuButtonEdit, "_on_EditSubmenu_Pressed", ["Undo", "", "Update all slabs", "Resize map"])
 	add_menu_items(oMenuButtonMap, "_on_MapSubmenu_Pressed", ["Map properties", "", "Rules", "Slabset", "Config files", "", "Open map folder"])
 	add_menu_items(oMenuButtonScript, "_on_ScriptSubmenu_Pressed", ["DKScript editor", "", "Open DKScript file", "Open Lua file", "Open log", "", "Script command reference"])
-	add_menu_items(oMenuButtonView, "_on_ViewSubmenu_Pressed", ["3D: 1st person", "", "Instance list", "Grid data", "Creature stats"])
+	add_menu_items(oMenuButtonView, "_on_ViewSubmenu_Pressed", ["3D: 1st person", "", "Instance list", "Grid data", "Creature stats", "Animation viewer"])
 	add_menu_items(oMenuButtonHelp, "_on_HelpSubmenu_Pressed", ["Controls", "", "Creating a new campaign", "File format reference", "Workshop", "", "Changelog", "Report bugs & submit suggestions", "About"])
 
 	recentlyOpenedPopupMenu.set_name("recentlyOpened")
@@ -336,6 +338,7 @@ func _on_ViewSubmenu_Pressed(pressedID):
 		1: Utils.popup_centered(oInstanceListWindow) # Instance list
 		2: Utils.popup_centered(oGridDataWindow) # Grid data
 		3: Utils.popup_centered(oSortCreatureStats) # Creature stats
+		4: oAnimationViewer.open() # Animation viewer
 
 func _on_HelpSubmenu_Pressed(pressedID):
 	match pressedID:

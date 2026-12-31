@@ -1,4 +1,4 @@
-[gd_scene load_steps=215 format=2]
+[gd_scene load_steps=216 format=2]
 
 [ext_resource path="res://Scenes/SlabStyle.gd" type="Script" id=1]
 [ext_resource path="res://Scenes/SlabPlacement.gd" type="Script" id=2]
@@ -198,6 +198,7 @@
 [ext_resource path="res://Scenes/MapOutline.gd" type="Script" id=297]
 [ext_resource path="res://Scenes/RemLineOverlay.gd" type="Script" id=298]
 [ext_resource path="res://Scenes/Updater.gd" type="Script" id=299]
+[ext_resource path="res://Scenes/AnimationViewer.gd" type="Script" id=300]
 
 [sub_resource type="CubeMesh" id=2]
 size = Vector3( 1, 1, 1 )
@@ -7879,6 +7880,63 @@ texture_hover = ExtResource( 128 )
 expand = true
 stretch_mode = 4
 
+[node name="AnimationViewer" type="WindowDialog" parent="Ui/UiSystem"]
+margin_right = 1000.0
+margin_bottom = 600.0
+rect_min_size = Vector2( 640, 360 )
+window_title = "Animation viewer"
+resizable = true
+script = ExtResource( 300 )
+
+[node name="MarginContainer" type="MarginContainer" parent="Ui/UiSystem/AnimationViewer"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/margin_right = 10
+custom_constants/margin_top = 10
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 10
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Ui/UiSystem/AnimationViewer/MarginContainer"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 990.0
+margin_bottom = 590.0
+
+[node name="ViewerThingList" type="ItemList" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer"]
+margin_right = 220.0
+margin_bottom = 580.0
+rect_min_size = Vector2( 220, 0 )
+
+[node name="ViewerPreview" type="Control" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer"]
+margin_left = 224.0
+margin_right = 796.0
+margin_bottom = 580.0
+rect_clip_content = true
+mouse_default_cursor_shape = 10
+size_flags_horizontal = 3
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer"]
+margin_left = 800.0
+margin_right = 980.0
+margin_bottom = 580.0
+rect_min_size = Vector2( 180, 0 )
+
+[node name="ViewerAnimationList" type="ItemList" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer"]
+margin_right = 180.0
+margin_bottom = 288.0
+size_flags_vertical = 3
+allow_reselect = true
+
+[node name="ViewerSoundList" type="ItemList" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer"]
+margin_top = 292.0
+margin_right = 180.0
+margin_bottom = 580.0
+size_flags_vertical = 3
+allow_reselect = true
+fixed_icon_size = Vector2( 16, 16 )
+
+[node name="ViewerAudio" type="AudioStreamPlayer" parent="Ui/UiSystem/AnimationViewer"]
+
 [node name="ConfigFilesListWindow" type="WindowDialog" parent="Ui/UiSystem"]
 visible = true
 margin_left = 2184.0
@@ -9098,6 +9156,13 @@ margin_bottom = 40.0
 [connection signal="pressed" from="Ui/UiSystem/SortCreatureStats/MarginContainer/VBoxContainer/HBoxContainer2/StatsSortButton" to="Ui/UiSystem/SortCreatureStats" method="_on_StatsSortButton_pressed"]
 [connection signal="toggled" from="Ui/UiSystem/SortCreatureStats/MarginContainer/VBoxContainer/HBoxContainer2/ShowUnlistedCreatures" to="Ui/UiSystem/SortCreatureStats" method="_on_ShowUnlistedCreatures_toggled"]
 [connection signal="pressed" from="Ui/UiSystem/SortCreatureStats/MarginContainer/VBoxContainer/HBoxContainer2/CCStatsHelpButton" to="Ui/UiSystem/SortCreatureStats" method="_on_CCStatsHelpButton_pressed"]
+[connection signal="popup_hide" from="Ui/UiSystem/AnimationViewer" to="Ui/UiSystem/AnimationViewer" method="_on_AnimationViewer_popup_hide"]
+[connection signal="item_selected" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/ViewerThingList" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerThingList_item_selected"]
+[connection signal="draw" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/ViewerPreview" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerPreview_draw"]
+[connection signal="gui_input" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/ViewerPreview" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerPreview_gui_input"]
+[connection signal="item_selected" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/ViewerAnimationList" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerAnimationList_item_selected"]
+[connection signal="item_selected" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/ViewerSoundList" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerSoundList_item_selected"]
+[connection signal="finished" from="Ui/UiSystem/AnimationViewer/ViewerAudio" to="Ui/UiSystem/AnimationViewer" method="play_next_sound"]
 [connection signal="about_to_show" from="Ui/UiSystem/ConfigFilesListWindow" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigFilesListWindow_about_to_show"]
 [connection signal="pressed" from="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer4/PanelContainer3/ConfigLinkData" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigLinkData_pressed"]
 [connection signal="pressed" from="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer/PanelContainer3/ConfigLinkFxData" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigLinkFxData_pressed"]
