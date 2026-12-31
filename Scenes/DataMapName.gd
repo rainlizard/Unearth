@@ -1,4 +1,5 @@
 extends Node
+onready var oCfgLoader = Nodelist.list["oCfgLoader"]
 onready var oReadData = Nodelist.list["oReadData"]
 onready var oDataLof = Nodelist.list["oDataLof"]
 onready var oBuffers = Nodelist.list["oBuffers"]
@@ -124,9 +125,23 @@ func lif_name_text(pathString):
 	return mapName
 
 
-func get_special_lif_text(pathString): # Uses the path only as a string rather than reading it as a file
+func get_display_name(mapPath, lofPath, lifPath, campaignCache):
+	var mapName = oDataLof.lof_name_text(lofPath) if lofPath != "" else ""
+	if mapName == "" and lifPath != "":
+		mapName = lif_name_text(lifPath)
+	if mapName != "":
+		return mapName
+	var campaign = oCfgLoader.get_campaign_boss_file(mapPath.get_base_dir(), campaignCache)
+	return get_campaign_name(mapPath, campaign.config)
+
+
+func get_campaign_name(pathString, cfgData = null):
+	var section = oDataLof.get_campaign_map_section(pathString, cfgData)
+	if section != null and section.get("NAME_TEXT", "") != "":
+		return section.NAME_TEXT
+
+	# Older installations may lack campaign names in the config.
 	var PATH_UPPERCASE = pathString.to_upper()
-	# No lif name found, so check the built-in campaign map names.
 	var specialNames = {}
 	if "KEEPORIG" in PATH_UPPERCASE or "ORIGPLUS" in PATH_UPPERCASE:
 		specialNames = DKLEVELS_NAMES

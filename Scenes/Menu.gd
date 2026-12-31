@@ -154,19 +154,12 @@ func populate_recently_opened():
 		var actualSlbFile = Utils.case_insensitive_file(mapPathKey.get_base_dir(), mapPathKey.get_file(), ".slb")
 		if actualSlbFile == "" or oMapBackups.is_backup_path(mapPathKey) == true:
 			recentlyOpened.remove(i)
+	var campaignCache = {}
 	for i in recentlyOpened.size():
 		var mapPathKey = recentlyOpened[i]
-		var mapDisplayName = ""
-		var actualLofFile = Utils.case_insensitive_file(mapPathKey.get_base_dir(), mapPathKey.get_file(), ".lof")
-		var actualLifFile = ""
-		if actualLofFile != "":
-			mapDisplayName = oDataLof.lof_name_text(actualLofFile)
-		else:
-			actualLifFile = Utils.case_insensitive_file(mapPathKey.get_base_dir(), mapPathKey.get_file(), ".lif")
-			if actualLifFile != "":
-				mapDisplayName = oDataMapName.lif_name_text(actualLifFile)
-			else:
-				mapDisplayName = oDataMapName.get_special_lif_text(mapPathKey)
+		var lofPath = Utils.case_insensitive_file(mapPathKey.get_base_dir(), mapPathKey.get_file(), ".lof")
+		var lifPath = Utils.case_insensitive_file(mapPathKey.get_base_dir(), mapPathKey.get_file(), ".lif")
+		var mapDisplayName = oDataMapName.get_display_name(mapPathKey, lofPath, lifPath, campaignCache)
 		var displayPath = mapPathKey
 		var gameBaseDir = oGame.GAME_DIRECTORY.replace('\\','/')
 		recentlyOpenedPopupMenu.add_item(mapDisplayName + ' - ' + displayPath.trim_prefix(gameBaseDir), i)

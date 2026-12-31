@@ -626,18 +626,30 @@ func get_sprite(newName, animID):
 			return sprite_key
 	return null
 
-func get_campaign_boss_file(mapDir):
+# Share a cache within a browser or recent maps refresh to read each root only once.
+func get_campaign_boss_file(mapDir, cache = null):
 	# Campaign files sit directly in the map root, but LEVELS_LOCATION can point to a folder at any depth below it
 	var mapRootDir = oGame.get_map_root_dir(mapDir)
+	var missing = {"path": "", "config": {}}
 	if mapRootDir == "":
-		return {"path": "", "config": {}}
+		return missing
 	mapDir = Utils.normalize_dir(mapDir)
+	if cache != null and cache.has(mapRootDir):
+		return cache[mapRootDir].get(mapDir, missing)
+	var campaigns = {}
 	for campaignPath in Utils.get_filetype_in_directory(mapRootDir, "cfg"):
 		var cfgDictionary = oReadCfg.read_dkcfg_file(campaignPath, false)["config"]
-		var levelsLocation = cfgDictionary.get("common", {}).get("LEVELS_LOCATION", null)
-		if levelsLocation is String and levelsLocation != "" and Utils.normalize_dir(oGame.GAME_DIRECTORY.plus_file(levelsLocation)) == mapDir:
-			return {"path": campaignPath, "config": cfgDictionary}
-	return {"path": "", "config": {}}
+		var levelsLocation = cfgDictionary.get("common", {}).get("LEVELS_LOCATION", "")
+		if levelsLocation == "":
+			continue
+		var directory = Utils.normalize_dir(oGame.GAME_DIRECTORY.plus_file(levelsLocation))
+		if not campaigns.has(directory):
+			campaigns[directory] = {"path": campaignPath, "config": cfgDictionary}
+		if cache == null and directory == mapDir:
+			break
+	if cache != null:
+		cache[mapRootDir] = campaigns
+	return campaigns.get(mapDir, missing)
 
 # Pass campaignFile when it's already known, to skip reading the cfg files again
 func load_campaign_boss_file(mapPath, campaignFile = null):

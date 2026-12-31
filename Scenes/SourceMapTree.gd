@@ -1,10 +1,9 @@
 extends Tree
 onready var oGame = Nodelist.list["oGame"]
 onready var oDataMapName = Nodelist.list["oDataMapName"]
-onready var oDataLof = Nodelist.list["oDataLof"]
 
-var treeItemsThatWantNames = {} # <BASENAME> <TreeItem>
-var gatherMapNames = {} # <BASENAME> <LifNameString>
+var mapItems = {}
+var nameFiles = {}
 
 var allMapsForRandomizier = []
 
@@ -13,8 +12,6 @@ func update_source_tree(): # Call this whenever there's an update to the filesys
 	
 	allMapsForRandomizier.clear()
 	
-	treeItemsThatWantNames.clear()
-	gatherMapNames.clear()
 	clear()
 	create_item() # Important to create root
 	get_root().set_text(0,"SourceMapTree root")
@@ -27,12 +24,15 @@ func update_source_tree(): # Call this whenever there's an update to the filesys
 		var rootTreeItem = add_tree_dir(self, self, path)
 		deep_scan(path, rootTreeItem)
 	
-	# For the remaining items without lif names
-	for BASENAME in treeItemsThatWantNames:
-		var fetchItem = treeItemsThatWantNames[BASENAME]
-		var txt = oDataMapName.get_special_lif_text(BASENAME)
-		fetchItem.set_text(1, txt)
-	
+	var campaignCache = {}
+	for base in mapItems:
+		var item = mapItems[base]
+		var lofPath = nameFiles.get(base + ".LOF", "")
+		var lifPath = nameFiles.get(base + ".LIF", "")
+		item.set_text(1, oDataMapName.get_display_name(item.get_metadata(0), lofPath, lifPath, campaignCache))
+	mapItems.clear()
+	nameFiles.clear()
+
 	print('SourceMapTree updated in: ' + str(OS.get_ticks_msec() - CODETIME_START) + 'ms')
 
 func deep_scan(rootPath, parentTreeItem):
@@ -79,13 +79,10 @@ func add_directory_contents(dir, treeItem):
 		elif itemType == "file":
 			var EXT = pathString.get_extension().to_upper()
 			if EXT == "SLB":
-				var newTreeItem = add_tree_file(self,treeItem, pathString)
-				SLB_WANTS_NAME(pathString, newTreeItem)
+				mapItems[pathString.get_basename().to_upper()] = add_tree_file(self, treeItem, pathString)
 				allMapsForRandomizier.append(pathString)
-			elif EXT == "LIF":
-				LIF_WANTS_TO_GIVE_NAME(pathString)
-			elif EXT == "LOF":
-				LOF_WANTS_TO_GIVE_NAME(pathString)
+			elif EXT == "LIF" or EXT == "LOF":
+				nameFiles[pathString.to_upper()] = pathString
 
 class MyCustomSorter:
 	static func sort_ascending(a, b):
@@ -122,35 +119,3 @@ func kill_childless_tree_items(array): # Feed this an array of DIRECTORY TreeIte
 				if item.get_children() == null: # Kill if has no children
 					item.free()
 					somethingWasErased = true
-
-
-func SLB_WANTS_NAME(pathString,newTreeItem):
-	var BASENAME = pathString.get_basename().to_upper()
-	if gatherMapNames.has(BASENAME):
-		newTreeItem.set_text(1, gatherMapNames[BASENAME])
-		gatherMapNames.erase(BASENAME)
-	else:
-		treeItemsThatWantNames[BASENAME] = newTreeItem
-
-
-func LIF_WANTS_TO_GIVE_NAME(pathString):
-	var getNameText = oDataMapName.lif_name_text(pathString)
-	
-	var BASENAME = pathString.get_basename().to_upper()
-	if treeItemsThatWantNames.has(BASENAME):
-		var fetchItem = treeItemsThatWantNames[BASENAME]
-		fetchItem.set_text(1, getNameText)
-		treeItemsThatWantNames.erase(BASENAME)
-	else:
-		gatherMapNames[BASENAME] = getNameText
-
-func LOF_WANTS_TO_GIVE_NAME(pathString):
-	var getNameText = oDataLof.lof_name_text(pathString)
-	
-	var BASENAME = pathString.get_basename().to_upper()
-	if treeItemsThatWantNames.has(BASENAME):
-		var fetchItem = treeItemsThatWantNames[BASENAME]
-		fetchItem.set_text(1, getNameText)
-		treeItemsThatWantNames.erase(BASENAME)
-	else:
-		gatherMapNames[BASENAME] = getNameText

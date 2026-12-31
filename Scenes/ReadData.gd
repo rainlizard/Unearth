@@ -58,7 +58,7 @@ func read_lof(buffer):
 		if lineParts.size() == 2:
 			if lineParts[0].strip_edges() == "MAP_FORMAT_VERSION":
 				oDataLof.MAP_FORMAT_VERSION = lineParts[1].strip_edges()
-			if lineParts[0].strip_edges() == "NAME_TEXT":
+			if lineParts[0].strip_edges() == "NAME_TEXT" and lineParts[1].strip_edges() != "":
 				oDataMapName.set_map_name(lineParts[1].strip_edges())
 			if lineParts[0].strip_edges() == "NAME_ID":
 				oDataLof.NAME_ID = lineParts[1].strip_edges()
@@ -510,7 +510,8 @@ func read_lif(buffer):
 	buffer.seek(0)
 	var array = lif_buffer_to_array(buffer)
 	var mapName = lif_array_to_map_name(array)
-	oDataMapName.set_map_name(mapName)
+	if mapName != "":
+		oDataMapName.set_map_name(mapName)
 
 func new_lif():
 	pass

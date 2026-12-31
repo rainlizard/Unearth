@@ -6,11 +6,11 @@ onready var oLineEditFilter = Nodelist.list["oLineEditFilter"]
 onready var oMapBrowser = Nodelist.list["oMapBrowser"]
 
 var searchResultTreeItemDirs = [] # Just used for killing items with no children
+var maxMapDepth = 0
 
 
 func _ready():
 	set_column_expand(0,false)
-	set_column_min_width(0,180)
 
 
 func update_dynamic_tree():
@@ -31,7 +31,12 @@ func search_tree(searchText, collapseResults):
 	create_item() # Create root
 	get_root().set_text(0,"maptree root")
 	
+	maxMapDepth = 0
 	get_tree_items_recursively(oSourceMapTree.get_root(), get_root(), searchText, collapseResults)
+	# Reserve enough room for a map number even in nested campaign folders.
+	var indent = maxMapDepth * get_constant("item_margin")
+	var width = get_font("font").get_string_size("map00000").x
+	set_column_min_width(0, max(180, indent + width + 2 * get_constant("hseparation")))
 	oSourceMapTree.kill_childless_tree_items(searchResultTreeItemDirs)
 	
 	print('Tree searched in: '+str(OS.get_ticks_msec()-CODETIME_START)+'ms')
@@ -39,7 +44,7 @@ func search_tree(searchText, collapseResults):
 	highlight_current_map()
 
 
-func get_tree_items_recursively(fromItem, toItem, searchText, collapseResults):
+func get_tree_items_recursively(fromItem, toItem, searchText, collapseResults, depth = 1):
 	var currentSlbPath = ""
 	if oCurrentMap.currentFilePaths.has("SLB") == true:
 		currentSlbPath = oCurrentMap.currentFilePaths["SLB"][oCurrentMap.PATHSTRING]
@@ -60,19 +65,20 @@ func get_tree_items_recursively(fromItem, toItem, searchText, collapseResults):
 						newTreeItem.set_collapsed(collapseResults)
 				
 				searchResultTreeItemDirs.append(newTreeItem)
-				get_tree_items_recursively(fromItem, newTreeItem, searchText, collapseResults)
+				get_tree_items_recursively(fromItem, newTreeItem, searchText, collapseResults, depth + 1)
 			else: #is_a_file
 				var allowDisplay = true
 				
 				var path = fromItem.get_metadata(0)
-				var lifMapName = fromItem.get_text(1)
+				var mapName = fromItem.get_text(1)
 				
-				if searchText.length() > 0 and (not searchText.to_upper() in path.to_upper()) and (not searchText.to_upper() in lifMapName.to_upper()):
+				if searchText.length() > 0 and (not searchText.to_upper() in path.to_upper()) and (not searchText.to_upper() in mapName.to_upper()):
 					allowDisplay = false
 				
 				if allowDisplay == true:
 					newTreeItem = oSourceMapTree.add_tree_file(self, toItem, path)
-					newTreeItem.set_text(1, lifMapName)
+					newTreeItem.set_text(1, mapName)
+					maxMapDepth = max(maxMapDepth, depth)
 					
 					# Scrolls the tree to the map you've opened
 					if path == currentSlbPath:

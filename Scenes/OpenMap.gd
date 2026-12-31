@@ -172,6 +172,10 @@ func open_map(filePath, options = {}):
 		script_path = mapFilePaths["TXT"][oCurrentMap.PATHSTRING]
 	oCfgLoader.start(filePath, script_path)
 	oDataLof.use_campaign_map_size(filePath)
+	# A local map name takes precedence when the files are read below.
+	var campaignName = oDataMapName.get_campaign_name(filePath)
+	if campaignName != "":
+		oDataMapName.set_map_name(campaignName)
 	
 	# Load files
 	if oNewMapWindow.visible == true:
@@ -195,13 +199,6 @@ func open_map(filePath, options = {}):
 		else:
 			missingMapFiles.append(EXT)
 			oBuffers.new_blank(EXT.to_upper())
-			
-			# Assign name data to any that's missing
-			if EXT == "LIF":
-				var mapName = oDataMapName.get_special_lif_text(filePath)
-				if mapName != "":
-					print("LIF was missing so assign the special name: " + mapName)
-					oDataMapName.set_map_name(mapName)
 			
 			# Some maps can function without WLB files. So build them here.
 			# Generate WLB values from SLB. This is dependent on SLB being ordered before WLB inside Filetypes.FILE_TYPES

@@ -39,8 +39,10 @@ func read_dkcfg_file(file_path: String, showTiming = true) -> Dictionary:
 		
 		if stripped.begins_with("["):
 			current_section = stripped.substr(1, stripped.length() - 2)
-			if current_section.to_lower() in ["common", "attributes"]: # KeeperFX ignores the case of section names
-				current_section = current_section.to_lower()
+			# KeeperFX ignores the case of section names.
+			var lower_section = current_section.to_lower()
+			if lower_section in ["common", "attributes"] or (lower_section.begins_with("map") and lower_section.substr(3).is_valid_integer()):
+				current_section = lower_section
 			if is_rules_cfg and (current_section == "sacrifices" or current_section == "research"):
 				config[current_section] = []
 			else:
@@ -58,6 +60,9 @@ func read_dkcfg_file(file_path: String, showTiming = true) -> Dictionary:
 		if not config.has(current_section):
 			continue
 		
+		if key.to_upper() in ["LEVELS_LOCATION", "NAME_TEXT"]:
+			key = key.to_upper()
+
 		if is_creature_cfg and current_section == "common" and key.to_lower() == "creatures":
 			key = "Creatures"
 			config.common.Creatures = Array(value.split(";")[0].to_upper().replace("\t", " ").split(" ", false))
@@ -82,7 +87,7 @@ func read_dkcfg_file(file_path: String, showTiming = true) -> Dictionary:
 				var research_array = [filtered_items[0], filtered_items[1]]
 				research_array.append(int(filtered_items[2]) if filtered_items[2].is_valid_integer() else filtered_items[2])
 				config[current_section].append(research_array)
-		elif key == "Name":
+		elif key in ["Name", "LEVELS_LOCATION", "NAME_TEXT"]:
 			config[current_section][key] = value
 		else:
 			var items = value.replace("\t", " ").split(" ")
