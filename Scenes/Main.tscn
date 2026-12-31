@@ -5106,6 +5106,9 @@ rect_min_size = Vector2( 90, 0 )
 placeholder_text = "unset"
 
 [node name="WinConditionCheckBox" type="CheckBox" parent="Ui/UiSystem/ScriptGeneratorWindow/MarginContainer/ScriptGenerator/GeneratorContainer/BasicOptions/BasicSections/MapCard/MapRow"]
+margin_left = 319.0
+margin_right = 477.0
+margin_bottom = 31.0
 hint_tooltip = "Humans win by destroying every enemy dungeon heart.
 Checked, the ALL_DUNGEONS_DESTROYED win blocks are kept up to date as dungeon hearts, the players above and the map's kind change, even while this window is closed. They're only added while the map has an enemy dungeon heart.
 Unchecked, they are left as they are. Unchecking removes them.
@@ -5113,7 +5116,7 @@ Disabled while the script has a WIN_GAME of its own."
 text = "Win condition"
 
 [node name="TabsRow" type="HBoxContainer" parent="Ui/UiSystem/ScriptGeneratorWindow/MarginContainer/ScriptGenerator/GeneratorContainer/BasicOptions/BasicSections/MapCard/MapRow"]
-margin_left = 319.0
+margin_left = 501.0
 margin_right = 973.0
 margin_bottom = 31.0
 size_flags_horizontal = 3
