@@ -235,10 +235,14 @@ func get_minimal_text(fileName, layers, savedLayer):
 	var merged = merge(layers)
 	if edit.has("minimal") and (edit.minimal == "" or (merged.text == edit.loaded and savedLayer == get_saved_layer(layers))):
 		return edit.minimal
-	var text = CfgText.new(edit.text)
-	if merged.text != "" and merged.text != edit.loaded:
-		text = CfgText.new(merged.apply(CfgText.new(text.diff(CfgText.new(edit.loaded)).text)))
-	return text.diff(merge(layers, savedLayer)).text
+	return CfgText.new(rebase_text(edit, merged)).diff(merge(layers, savedLayer)).text
+
+
+# The edited text, including what changed in the files since they were loaded
+func rebase_text(edit, merged):
+	if merged.text == "" or merged.text == edit.loaded:
+		return edit.text
+	return merged.apply(CfgText.new(CfgText.new(edit.text).diff(CfgText.new(edit.loaded)).text))
 
 
 func refresh():
@@ -306,6 +310,14 @@ func show_file(fileName):
 	loadedMinimal = read(layers[savedLayer]).replace("\r", "")
 	var loaded = load_layer(inherited, loadedMinimal) if is_cfg(fileName) else inherited
 	loadedText = loaded.text if is_cfg(fileName) else read(layers[oConfigFileManager.LOAD_CFG_FXDATA])
+	if edits.has(fileName) and is_cfg(fileName) and edits[fileName].loaded != loadedText:
+		var edit = edits[fileName]
+		if edit.get("minimal") == "": # Everything was cleared
+			edit.text = inherited.text
+		else:
+			edit.text = rebase_text(edit, loaded)
+			edit.erase("minimal")
+		edit.loaded = loadedText
 	var text = edits[fileName].text if edits.has(fileName) else loadedText
 	defaults = inherited if inherited.text.strip_edges() != "" else loaded
 	set_full_text(text, isAnotherFile)
