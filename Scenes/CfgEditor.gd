@@ -8,6 +8,9 @@ onready var oCurrentMap = Nodelist.list["oCurrentMap"]
 onready var oScriptTextEdit = Nodelist.list["oScriptTextEdit"]
 onready var oConfigFileManager = Nodelist.list["oConfigFileManager"]
 onready var oCfgFileList = Nodelist.list["oCfgFileList"]
+onready var oCfgCollapseButton = Nodelist.list["oCfgCollapseButton"]
+onready var oCfgExpandButton = Nodelist.list["oCfgExpandButton"]
+onready var oCfgRestoreButton = Nodelist.list["oCfgRestoreButton"]
 onready var oCfgFullLink = Nodelist.list["oCfgFullLink"]
 onready var oCfgFullText = Nodelist.list["oCfgFullText"]
 onready var oCfgFullMarks = Nodelist.list["oCfgFullMarks"]
@@ -22,6 +25,8 @@ const COLOR_COMMENT = Color8(105, 102, 121) # COLOR_NORMAL greyed out like the s
 const COLOR_MODIFIED = Color.white
 const COLOR_MODIFIED_ROW = Color8(18, 17, 35) # Added to the background, which brightens it by 1.4, 1.4, 1.7 like other modified panels
 
+enum View { MINIMAL, BOTH, FULL }
+var view = View.BOTH
 var files = {} # {name: {LOAD_CFG_FXDATA: path, LOAD_CFG_CAMPAIGN: path, LOAD_CFG_CURRENT_MAP: path}}, each loaded over the previous. "" for those that don't exist.
 var edits = {} # Full text before and after editing, plus the exact override when edited on the right
 var currentFile = "rules.cfg"
@@ -39,6 +44,9 @@ func _ready():
 	connect("about_to_show", self, "refresh")
 	oCfgFileList.connect("item_selected", self, "_on_CfgFileList_item_selected")
 	oCfgFileList.connect("gui_input", self, "_on_CfgFileList_gui_input")
+	oCfgCollapseButton.connect("pressed", self, "step_view", [-1])
+	oCfgExpandButton.connect("pressed", self, "step_view", [1])
+	oCfgRestoreButton.connect("pressed", self, "step_view", [1])
 	oCfgFullText.connect("text_changed", self, "_on_CfgFullText_text_changed")
 	oCfgFullText.connect("cursor_changed", self, "update_actions")
 	oCfgResetList.connect("pressed", self, "reset_section")
@@ -315,12 +323,24 @@ func show_file(fileName):
 	for path in layers.values():
 		if path != "":
 			oCfgFullLink.text = format_path(path)
-			var sameFile = path == layers[savedLayer]
-			oCfgFullText.get_parent().visible = not sameFile or is_cfg(fileName)
-			oCfgMinimalText.get_parent().visible = not sameFile or not is_cfg(fileName)
+			update_view(path == layers[savedLayer])
 			break
 	var override = edits[fileName].get("minimal") if edits.has(fileName) else loadedMinimal
 	update_minimal(loaded if text == loadedText else null, override)
+
+
+func step_view(direction):
+	view += direction
+	update_view()
+
+
+func update_view(sameFile = false):
+	oCfgFullText.get_parent().visible = is_cfg(currentFile) if sameFile else view != View.MINIMAL
+	oCfgMinimalText.get_parent().visible = not is_cfg(currentFile) if sameFile else view != View.FULL
+	oCfgRestoreButton.visible = not sameFile and view == View.MINIMAL
+	oCfgCollapseButton.visible = not sameFile and view != View.MINIMAL
+	oCfgCollapseButton.hint_tooltip = "Show both config panels." if view == View.FULL else "Show only the overrides."
+	oCfgExpandButton.visible = not sameFile and view == View.BOTH
 
 
 func set_full_text(text, isAnotherFile = false):
