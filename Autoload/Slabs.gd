@@ -356,6 +356,20 @@ PURPLE_PATH,
 # MAGIC_DOOR_1
 ]
 
+func ordered_slab_ids():
+	var ids = slabOrder.duplicate()
+	var loadedIDs = data.keys()
+	loadedIDs.sort()
+	for slabID in loadedIDs:
+		if slabID in slabOrder:
+			continue
+		# Show only one orientation of each door.
+		var door = fetch_doorslab_data(slabID)
+		if door and door[DOORSLAB_ORIENTATION] == DOOR_ORIENT_EW:
+			continue
+		ids.append(slabID)
+	return ids
+
 func is_door(slabID):
 	if data.has(slabID) == true:
 		if data[slabID][BITMASK_TYPE] == BITMASK_DOOR1 or data[slabID][BITMASK_TYPE] == BITMASK_DOOR2:

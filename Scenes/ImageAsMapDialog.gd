@@ -23,18 +23,31 @@ var sourceImageData = Image.new()
 var imageName = ""
 var colourOrder = [] # Colours as listed, most common first
 var colourPositions = {} # Colour -> map positions (excluding the border)
-var assignments = {} # Colour -> [slabID, owner]. Kept between images, so a reworked image can be reapplied.
+var assignments = {} # Colour -> [slabID, owner, slabName]. Kept between images, so a reworked image can be reapplied.
 var selectedColour = null
 var currentOwner = Constants.PLAYER_NEUTRAL
 
 func _ready():
+	update_guide()
+
+func refresh_map_options():
+	build_owner_buttons()
+	oImgMapSlabList.clear()
 	oImgMapSlabList.add_item("Unassigned")
-	for slabID in Slabs.slabOrder:
-		# Don't put the junk slabs in
-		if Slabs.data[slabID][Slabs.EDITOR_TAB] == Slabs.TAB_MAINSLAB:
+	for slabID in Slabs.ordered_slab_ids():
+		if Slabs.data[slabID][Slabs.EDITOR_TAB] in [Slabs.TAB_MAINSLAB, Slabs.TAB_CUSTOM]:
 			oImgMapSlabList.add_item(Slabs.fetch_name(slabID))
 			oImgMapSlabList.set_item_metadata(oImgMapSlabList.get_item_count() - 1, slabID)
-	update_guide()
+
+	# Different maps can remove a custom slab or reuse its ID.
+	for c in assignments.keys():
+		var slabID = assignments[c][0]
+		if Slabs.fetch_idname(slabID) != assignments[c][2] or find_slab_index(slabID) == 0:
+			assignments.erase(c)
+	for i in colourOrder.size():
+		refresh_colour_item(i)
+	select_colour(selectedColour)
+	update_image_if_map_size_changed()
 
 func _on_ImgMapButtonSelectImage_pressed():
 	Utils.popup_centered(oChooseMapImageFileDialog)
@@ -199,7 +212,7 @@ func _on_ImgMapSlabList_item_selected(index):
 	if slabID == null:
 		assignments.erase(selectedColour)
 	else:
-		assignments[selectedColour] = [slabID, currentOwner]
+		assignments[selectedColour] = [slabID, currentOwner, Slabs.fetch_idname(slabID)]
 	refresh_colour_item(colourOrder.find(selectedColour))
 	update_guide()
 
@@ -267,7 +280,6 @@ func _on_ImageAsMapDialog_visibility_changed():
 	if visible == true:
 		oUi.hide_tools()
 		rect_position.x = 0
-		build_owner_buttons()
-		update_image_if_map_size_changed()
+		refresh_map_options()
 	else:
 		oUi.show_tools()

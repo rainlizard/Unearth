@@ -307,6 +307,8 @@ func continue_load_openmap(map, show_opened_message = true, reset_camera = true)
 	oScriptGenerator.detect_win_condition(oScriptGenerator.winCondition and reset_camera == false) # The camera is only kept when the same map is reopened, such as after saving
 	oScriptGenerator.update_options_based_on_mapformat()
 	oPickSlabWindow.add_slabs()
+	if oImageAsMapDialog.visible:
+		oImageAsMapDialog.refresh_map_options()
 	oOnlyOwnership.update_grid_items()
 	oDynamicMapTree.highlight_current_map()
 	oCurrentMap.set_path_and_title(map)

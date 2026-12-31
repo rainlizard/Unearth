@@ -80,23 +80,7 @@ func add_slabs():
 	oSlabStyle.initialize_grid_items()
 	oOnlyOwnership.update_grid_items()
 	
-	var allSlabIDs = []
-	allSlabIDs.append_array(Slabs.slabOrder)
-	
-	# The rest of them are added in ID order (custom slabs)
-	var customSlabIDs = Slabs.data.keys()
-	customSlabIDs.sort()
-	for slabID in customSlabIDs:
-		if Slabs.slabOrder.has(slabID) == false:
-
-			var doorSlabData = Slabs.fetch_doorslab_data(slabID)
-			if doorSlabData:
-				if doorSlabData[Slabs.DOORSLAB_ORIENTATION] == 1:
-					continue
-
-			allSlabIDs.append(slabID)
-	
-	for slabID in allSlabIDs:
+	for slabID in Slabs.ordered_slab_ids():
 		var putIntoTab = Slabs.data[slabID][Slabs.EDITOR_TAB]
 		if putIntoTab != Slabs.TAB_NONE:
 			var scene = preload("res://Scenes/SlabDisplay.tscn")
