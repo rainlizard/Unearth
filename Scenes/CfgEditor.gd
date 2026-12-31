@@ -458,7 +458,7 @@ func update_actions():
 
 func section_end(cfg, header):
 	var end = header + 1
-	while end < cfg.lines.size() and cfg.header_name(cfg.lines[end].text) == null:
+	while end < cfg.lines.size() and cfg.lines[end].section == cfg.lines[header].section:
 		end += 1
 	return end
 
