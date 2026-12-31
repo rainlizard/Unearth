@@ -210,6 +210,8 @@ func get_creature_list():
 	var creatureList = []
 	for index in CLASSIC_CREATURES.size():
 		var subtype = CLASSIC_CREATURES[index]
+		if not Things.DATA_CREATURE.has(subtype):
+			continue
 		creatureList.append([subtype, Things.fetch_id_string(Things.TYPE.CREATURE, subtype), 20 if index < 12 else 0, index < 16])
 	if oCurrentFormat.selected == Constants.OldFormat:
 		return creatureList

@@ -26,6 +26,7 @@ func read_dkcfg_file(file_path: String, showTiming = true) -> Dictionary:
 	var lines = content.split("\n")
 	var pending_comments = []
 	var is_rules_cfg = file_path.get_file().to_lower().ends_with("rules.cfg")
+	var is_creature_cfg = file_path.get_file().to_lower().ends_with("creature.cfg")
 	
 	for line in lines:
 		var stripped = line.strip_edges()
@@ -38,6 +39,8 @@ func read_dkcfg_file(file_path: String, showTiming = true) -> Dictionary:
 		
 		if stripped.begins_with("["):
 			current_section = stripped.substr(1, stripped.length() - 2)
+			if current_section.to_lower() in ["common", "attributes"]: # KeeperFX ignores the case of section names
+				current_section = current_section.to_lower()
 			if is_rules_cfg and (current_section == "sacrifices" or current_section == "research"):
 				config[current_section] = []
 			else:
@@ -55,7 +58,10 @@ func read_dkcfg_file(file_path: String, showTiming = true) -> Dictionary:
 		if not config.has(current_section):
 			continue
 		
-		if is_rules_cfg and current_section == "sacrifices":
+		if is_creature_cfg and current_section == "common" and key.to_lower() == "creatures":
+			key = "Creatures"
+			config.common.Creatures = Array(value.split(";")[0].to_upper().replace("\t", " ").split(" ", false))
+		elif is_rules_cfg and current_section == "sacrifices":
 			var items = value.replace("\t", " ").split(" ")
 			if items.size() > 1:
 				var sacrifice_array = [key, items[0]]

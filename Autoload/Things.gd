@@ -282,6 +282,8 @@ var DATA_EFFECTGEN = {
 5 : ["EFFECTGENERATOR_DRY_ICE", "EFFECTGENERATOR_DRY_ICE"]
 }
 
+const MAX_CREATURES = 127
+
 var DATA_CREATURE = {
 00 : [null, null, null],
 01 : ["WIZARD",          "WIZARD"],

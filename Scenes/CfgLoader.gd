@@ -303,7 +303,12 @@ func load_terrain_data(cfg): # 4ms
 
 func load_creatures_data(cfg): # 3ms
 	var creatures = cfg.get("common", {}).get("Creatures", [])
-	for id_number in creatures.size():
+	if creatures.empty():
+		return
+	for id in Things.DATA_CREATURE.keys():
+		if id > creatures.size():
+			Things.DATA_CREATURE.erase(id)
+	for id_number in min(creatures.size(), Things.MAX_CREATURES):
 		var creature_id = id_number + 1
 		var old_data = Things.DATA_CREATURE.get(creature_id, ["UNDEFINED_NAME", null, "CREATURE"])
 		var newName = creatures[id_number]
@@ -394,6 +399,7 @@ func load_creature_stats_dir(data, dir, paths = {}):
 		load_creature_stats_file(data, path.get_file(), path, paths)
 
 func load_creature_stats_file(data, file, path, paths = {}):
+	file = file.to_lower()
 	var cfg_data = oReadCfg.read_dkcfg_file(path, false)["config"]
 	if cfg_data.empty() == false and (get_creature_subtype(file) != null or cfg_data.has("attributes")):
 		data[file] = super_merge_dictionaries(data.get(file, {}), cfg_data)
