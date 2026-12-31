@@ -7239,20 +7239,16 @@ size_flags_horizontal = 3
 rect_min_size = Vector2( 200, 0 )
 size_flags_horizontal = 3
 
-[node name="CfgFullLink" type="LinkButton" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
-size_flags_horizontal = 0
-custom_colors/font_color = Color( 1, 1, 1, 0.376471 )
-custom_colors/font_color_hover = Color( 1, 1, 1, 1 )
-underline = 2
-
 [node name="CfgActions" type="HBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
+
+[node name="CfgFullLink" type="Label" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
+mouse_filter = 1
+size_flags_horizontal = 3
+clip_text = true
+custom_colors/font_color = Color( 1, 1, 1, 1 )
 
 [node name="CfgResetList" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
 text = "Reset section"
-
-[node name="CfgEditHint" type="Label" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
-size_flags_horizontal = 3
-clip_text = true
 
 [node name="CfgFullText" type="TextEdit" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
 size_flags_vertical = 3

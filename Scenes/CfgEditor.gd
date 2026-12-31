@@ -13,9 +13,7 @@ onready var oCfgFullText = Nodelist.list["oCfgFullText"]
 onready var oCfgFullMarks = Nodelist.list["oCfgFullMarks"]
 onready var oCfgMinimalLink = Nodelist.list["oCfgMinimalLink"]
 onready var oCfgMinimalText = Nodelist.list["oCfgMinimalText"]
-onready var oCfgActions = Nodelist.list["oCfgActions"]
 onready var oCfgResetList = Nodelist.list["oCfgResetList"]
-onready var oCfgEditHint = Nodelist.list["oCfgEditHint"]
 onready var oCfgMinimalTimer = Nodelist.list["oCfgMinimalTimer"]
 
 const REVERT_BUTTON = preload("res://Class/GenericRevertButton.tscn")
@@ -32,7 +30,6 @@ var inherited # What the currently shown file gets from the game and the campaig
 var sources = [] # The line on the left for each line on the right
 var accepted = PoolStringArray()
 var defaults
-var editHint = ""
 var resetLines = {}
 
 
@@ -45,8 +42,6 @@ func _ready():
 	oCfgResetList.connect("pressed", self, "reset_section")
 	oCfgMinimalText.connect("gui_input", self, "_on_CfgMinimalText_gui_input")
 	oCfgMinimalTimer.connect("timeout", self, "update_minimal")
-	oCfgFullLink.disabled = true
-	oCfgFullLink.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	oCfgFullLink.hint_tooltip = "Do not edit the original file on disk."
 	oCfgMinimalLink.connect("pressed", self, "_on_link_pressed")
 	for textEdit in [oCfgFullText, oCfgMinimalText]:
@@ -261,7 +256,7 @@ func refresh():
 		show_file(selected)
 	else:
 		oCfgFullText.readonly = true
-		oCfgActions.hide()
+		oCfgResetList.hide()
 
 
 func update_list_color(index):
@@ -274,7 +269,7 @@ func show_file(fileName):
 	var isAnotherFile = fileName != currentFile
 	currentFile = fileName
 	oCfgFullText.readonly = is_cfg(fileName) == false
-	oCfgActions.visible = is_cfg(fileName)
+	oCfgResetList.hide()
 	var savedLayer = get_saved_layer(layers)
 	inherited = merge(layers, savedLayer)
 	var loaded = load_layer(inherited, layers[savedLayer]) if is_cfg(fileName) else inherited
@@ -282,13 +277,6 @@ func show_file(fileName):
 	var text = edits[fileName].text if edits.has(fileName) else loadedText
 	defaults = inherited if inherited.text.strip_edges() != "" else loaded
 	accepted = text.split("\n")
-	var lists = PoolStringArray()
-	for name in CfgText.LIST_SECTIONS:
-		if defaults.sections.has(name):
-			lists.append("[" + name + "]")
-	editHint = ""
-	if not lists.empty():
-		editHint = "Add or remove lines in " + " and ".join(lists)
 	if isAnotherFile or oCfgFullText.text != text:
 		var line = 0 if isAnotherFile else oCfgFullText.cursor_get_line()
 		var scroll = 0 if isAnotherFile else oCfgFullText.scroll_vertical
@@ -375,8 +363,6 @@ func update_actions():
 	var list = CfgText.list_at(accepted, number)
 	oCfgResetList.visible = list != ""
 	oCfgResetList.disabled = not defaults.sections.has(list)
-	oCfgEditHint.text = "Add, edit or remove lines" if list != "" else editHint
-	oCfgEditHint.hint_tooltip = oCfgEditHint.text
 
 
 func section_end(cfg, header):
