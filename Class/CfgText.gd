@@ -113,20 +113,29 @@ func apply(over):
 	for lineText in text.split("\n"):
 		output.append([lineText])
 	var end = top # Where the current section continues
+	var pending = [] # New sections go before the next shared header, or at the end.
 	var newComments = []
 	for line in over.lines:
 		match line.type:
 			COMMENT:
 				if comments.has(line.text) == false:
-					newComments.append(line.text)
+					if line.section == "":
+						top.append(line.text)
+					else:
+						newComments.append(line.text)
 			SECTION:
-				end.append_array(newComments)
+				if not pending.empty():
+					pending.append("")
+				pending.append_array(newComments)
 				newComments = []
 				if sections.has(line.section) == false:
-					end = ["", line.text]
-					output.append(end)
+					end = pending
+					pending.append(line.text)
 					continue
 				var section = sections[line.section]
+				if not pending.empty():
+					output[section.header].push_front("\n".join(pending))
+					pending = []
 				end = output[section.last_key]
 				if line.section in LIST_SECTIONS and section.keys.empty() == false:
 					var first = section.entries[0]
@@ -143,6 +152,9 @@ func apply(over):
 	end.append_array(newComments)
 	for part in output:
 		top.append_array(part)
+	if not pending.empty():
+		top.append("")
+		top.append_array(pending)
 	return "\n".join(top)
 
 
@@ -167,6 +179,9 @@ func diff(inherited):
 				continue
 			COMMENT:
 				isChanged = inherited.comments.has(line.text) == false
+				# Comments between sections don't require an empty override of the previous section.
+				if header != -1 and number > sections[line.section].last_key:
+					header = -1
 			SECTION:
 				header = number
 				wholeSection = section != null and line.section in LIST_SECTIONS and is_list_changed(section, sections[line.section], inherited.comments)
