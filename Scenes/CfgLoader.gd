@@ -69,6 +69,8 @@ func start(mapPath, script_path = ""):
 		var source_file = Things.DATA_CREATURE[source][Things.NAME_ID].to_lower() + ".cfg"
 		var target_file = Things.DATA_CREATURE[target][Things.NAME_ID].to_lower() + ".cfg"
 		stats[target_file] = stats.get(source_file, {}).duplicate(true)
+		var paths = oConfigFileManager.current_data.creature_stats_paths
+		paths[target_file] = paths.get(source_file, "")
 	oCustomSlabSystem.load_unearth_custom_slabs_file()
 	Settings.load_slab_doodads()
 	oPlacingSettings.update_doodads()
@@ -323,9 +325,9 @@ func load_terrain_data(cfg): # 4ms
 
 func load_creatures_data(cfg): # 3ms
 	oConfigFileManager.current_data["creature.cfg"] = cfg
-	var creatures = cfg.get("common", {}).get("Creatures", [])
-	if creatures.empty():
+	if not cfg.get("common", {}).has("Creatures"):
 		return
+	var creatures = cfg.common.Creatures
 	for id in Things.DATA_CREATURE.keys():
 		if id > creatures.size():
 			Things.DATA_CREATURE.erase(id)

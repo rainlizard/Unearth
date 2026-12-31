@@ -110,6 +110,8 @@ func get_file_names(species, removing):
 
 # Never delete a creature that was edited or that the script or rules use
 func is_removable(map_path, species):
+	if oCfgEditor.edits.has(species.to_lower() + ".cfg"):
+		return false
 	return is_referenced(species) == false and is_unedited(map_path, species, available[species])
 
 func is_unedited(map_path, species, source):

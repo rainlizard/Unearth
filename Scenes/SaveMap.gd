@@ -153,6 +153,8 @@ func save_map(filePath):
 		get_tree().quit()
 	elif directory_changed or cfg_edited or oCfgLoader.declarations_changed(oDataScript.data):
 		oOpenMap.open_map(filePath, {"show_opened_message": false, "reset_camera": false})
+	else:
+		oCfgEditor.start(filePath) # Refresh paths after Save As, creature imports and Slabset changes.
 	return true
 
 
@@ -258,10 +260,16 @@ func config_needs_saving(changed_since_load):
 
 
 func save_cfg_edits(map_path, directory_changed):
+	if oCfgEditor.edits.empty():
+		return true
 	var files = oCfgEditor.find_files(map_path)
 	for file_name in oCfgEditor.edits:
 		var layers = files.get(file_name, oCfgEditor.no_layers())
-		var config_type = oConfigFileManager.LOAD_CFG_CURRENT_MAP if directory_changed else oCfgEditor.get_saved_layer(layers) # Don't edit another campaign's files
+		var config_type = oConfigFileManager.LOAD_CFG_CURRENT_MAP
+		var campaign = oConfigFileManager.LOAD_CFG_CAMPAIGN
+		# Never redirect an edit to a shared campaign if the map file disappeared.
+		if not directory_changed and oCfgEditor.get_saved_layer(layers) == campaign and layers[campaign] == oCfgEditor.edits[file_name].path:
+			config_type = campaign
 		var file_path = layers[config_type] if layers[config_type] != "" else map_path.get_basename() + "." + file_name
 		var text = oCfgEditor.get_minimal_text(file_name, layers, config_type)
 		if text == "":

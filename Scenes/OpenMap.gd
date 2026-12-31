@@ -172,10 +172,15 @@ func open_map(filePath, options = {}):
 		script_path = mapFilePaths["TXT"][oCurrentMap.PATHSTRING]
 	oCfgLoader.start(filePath, script_path)
 	oDataLof.use_campaign_map_size(filePath)
-	# A local map name takes precedence when the files are read below.
-	var campaignName = oDataMapName.get_campaign_name(filePath)
-	if campaignName != "":
-		oDataMapName.set_map_name(campaignName)
+	# When both files exist, the LOF is loaded below and the LIF is skipped.
+	# Keep the browser's LIF fallback in case the LOF has no name.
+	var fallbackName = ""
+	if has_map_file("LIF") and not should_read_file("LIF"):
+		fallbackName = oDataMapName.lif_name_text(mapFilePaths["LIF"][oCurrentMap.PATHSTRING])
+	if fallbackName == "":
+		fallbackName = oDataMapName.get_campaign_name(filePath)
+	if fallbackName != "":
+		oDataMapName.set_map_name(fallbackName)
 	
 	# Load files
 	if oNewMapWindow.visible == true:

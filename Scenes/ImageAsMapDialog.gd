@@ -31,7 +31,8 @@ func _ready():
 	update_guide()
 
 func refresh_map_options():
-	build_owner_buttons()
+	var ownerOrder = Constants.owner_order(oCurrentFormat.selected)
+	build_owner_buttons(ownerOrder)
 	oImgMapSlabList.clear()
 	oImgMapSlabList.add_item("Unassigned")
 	for slabID in Slabs.ordered_slab_ids():
@@ -44,6 +45,8 @@ func refresh_map_options():
 		var slabID = assignments[c][0]
 		if Slabs.fetch_idname(slabID) != assignments[c][2] or find_slab_index(slabID) == 0:
 			assignments.erase(c)
+		elif not ownerOrder.has(assignments[c][1]):
+			assignments[c][1] = Constants.PLAYER_NEUTRAL
 	for i in colourOrder.size():
 		refresh_colour_item(i)
 	select_colour(selectedColour)
@@ -216,11 +219,10 @@ func _on_ImgMapSlabList_item_selected(index):
 	refresh_colour_item(colourOrder.find(selectedColour))
 	update_guide()
 
-func build_owner_buttons():
+func build_owner_buttons(ownerOrder):
 	for child in oImgMapOwnerGrid.get_children():
 		child.free()
 
-	var ownerOrder = Constants.owner_order(oCurrentFormat.selected)
 	if ownerOrder.has(currentOwner) == false:
 		currentOwner = Constants.PLAYER_NEUTRAL
 

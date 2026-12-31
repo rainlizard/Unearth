@@ -233,7 +233,7 @@ func get_minimal_text(fileName, layers, savedLayer):
 	if not is_cfg(fileName):
 		return edit.minimal
 	var merged = merge(layers)
-	if edit.has("minimal") and merged.text == edit.loaded and savedLayer == get_saved_layer(layers):
+	if edit.has("minimal") and (edit.minimal == "" or (merged.text == edit.loaded and savedLayer == get_saved_layer(layers))):
 		return edit.minimal
 	var text = CfgText.new(edit.text)
 	if merged.text != "" and merged.text != edit.loaded:
@@ -470,7 +470,8 @@ func _on_CfgFullText_text_changed():
 	var rows = oCfgFullText.text.split("\n")
 	if rows == accepted:
 		return
-	if not CfgText.allows_edit(accepted, rows):
+	# A standalone cfg has no other pane in which to add or remove keys.
+	if inherited.text.strip_edges() != "" and not CfgText.allows_edit(accepted, rows):
 		oCfgFullText.undo()
 		# Godot can group a protected keystroke with earlier valid edits.
 		if oCfgFullText.text != "\n".join(accepted):
@@ -496,7 +497,8 @@ func record_edit(override = null):
 	if oCfgFullText.text == loadedText and (override == null or override == loadedMinimal):
 		edits.erase(currentFile)
 	else:
-		edits[currentFile] = {"loaded": loadedText, "text": oCfgFullText.text}
+		var layers = files[currentFile]
+		edits[currentFile] = {"loaded": loadedText, "text": oCfgFullText.text, "path": layers[get_saved_layer(layers)]}
 		if override != null:
 			edits[currentFile].minimal = override
 		oEditor.mapHasBeenEdited = true

@@ -81,7 +81,7 @@ var listMagic = [
 
 const CLASSIC_TRAP_ORDER = [2, 3, 4, 6, 1, 5]
 const CLASSIC_DOOR_ORDER = [1, 2, 3, 4]
-const HIDDEN_CREATURES = [23, 31]
+const HIDDEN_CREATURES = ["IMP", "FLOATING_SPIRIT"]
 const ATTRACTED_BY_DEFAULT = ["DRUID", "MAIDEN"] # Balanced around the portal, so they join the classic pool
 const DISABLED_BY_DEFAULT = ["TNT", "BALLISTA", "SECRET", "POWER_TIME_BOMB", "POWER_REBOUND", "POWER_FREEZE", "POWER_SLOW", "POWER_FLIGHT", "POWER_VISION", "POWER_TUNNELLER"] # Traps meant for placing on the map, and situational powers
 const ICON_SIZE = Vector2(76, 64)
@@ -221,9 +221,15 @@ func get_creature_list():
 	var creatureList = []
 	for index in CLASSIC_CREATURES.size():
 		var subtype = CLASSIC_CREATURES[index]
-		if not Things.DATA_CREATURE.has(subtype):
+		# A custom Creatures list can move the classic species to different slots.
+		if oCurrentFormat.selected == Constants.KfxFormat:
+			var classicName = Things.default_data.DATA_CREATURE[subtype][Things.NAME_ID]
+			subtype = Things.find_subtype_by_name(Things.TYPE.CREATURE, classicName)
+		if subtype == null or not Things.DATA_CREATURE.has(subtype):
 			continue
-		creatureList.append([subtype, Things.fetch_id_string(Things.TYPE.CREATURE, subtype), 20 if index < 12 else 0, index < 16])
+		var creatureName = Things.fetch_id_string(Things.TYPE.CREATURE, subtype)
+		if not Things.unimported_creatures.has(creatureName):
+			creatureList.append([subtype, creatureName, 20 if index < 12 else 0, index < 16])
 	if oCurrentFormat.selected == Constants.OldFormat:
 		return creatureList
 	var creatureStatsByName = {}
@@ -233,10 +239,10 @@ func get_creature_list():
 	var allSubtypes = Things.DATA_CREATURE.keys()
 	allSubtypes.sort()
 	for subtype in allSubtypes:
-		if subtype == 0 or HIDDEN_CREATURES.has(subtype) or has_value(creatureList, 0, subtype):
+		if subtype == 0 or has_value(creatureList, 0, subtype):
 			continue
 		var creatureName = Things.fetch_id_string(Things.TYPE.CREATURE, subtype)
-		if Things.unimported_creatures.has(creatureName):
+		if HIDDEN_CREATURES.has(creatureName) or Things.unimported_creatures.has(creatureName):
 			continue
 		var evil = true
 		if creatureStatsByName.has(creatureName):

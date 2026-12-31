@@ -25,31 +25,26 @@ func read_dkcfg_file(file_path: String) -> Dictionary:
 			continue
 		
 		if stripped.begins_with("["):
-			current_section = stripped.substr(1, stripped.length() - 2)
-			# KeeperFX ignores the case of section names.
-			var lower_section = current_section.to_lower()
-			if lower_section in ["common", "attributes"] or (lower_section.begins_with("map") and lower_section.substr(3).is_valid_integer()):
-				current_section = lower_section
-			config[current_section] = {}
+			current_section = CfgText.section_name(stripped)
+			if config.has(current_section):
+				current_section = "" # KeeperFX reads only the first block of each name.
+			else:
+				config[current_section] = {}
 			continue
 		
-		var delimiter_pos = stripped.find("=")
-		if delimiter_pos == -1:
+		if current_section == "":
 			continue
-		
-		var key = stripped.substr(0, delimiter_pos).strip_edges()
-		var value = stripped.substr(delimiter_pos).lstrip("= \t") # KeeperFX also accepts multiple "="
-		
-		if not config.has(current_section):
+		# KeeperFX accepts spaces, tabs and any number of equals signs.
+		var key = stripped.replace("\t", " ").replace("=", " ").split(" ", true, 1)[0]
+		if key.empty() or key.length() == stripped.length():
 			continue
+		var value = stripped.substr(key.length()).lstrip("= \t")
 		
-		if key.to_upper() in ["LEVELS_LOCATION", "NAME_TEXT"]:
-			key = key.to_upper()
-
 		if is_creature_cfg and current_section == "common" and key.to_lower() == "creatures":
-			key = "Creatures"
 			config.common.Creatures = Array(value.split(";")[0].to_upper().replace("\t", " ").split(" ", false))
-		elif key in ["Name", "LEVELS_LOCATION", "NAME_TEXT"]:
+		elif key.to_upper().ends_with("_LOCATION") or key.to_upper() == "NAME_TEXT":
+			config[current_section][key.to_upper()] = value
+		elif key == "Name":
 			config[current_section][key] = value
 		else:
 			var items = value.replace("\t", " ").split(" ")
