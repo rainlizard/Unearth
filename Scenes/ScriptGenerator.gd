@@ -35,6 +35,8 @@ onready var oScriptSide = Nodelist.list["oScriptSide"]
 onready var oScriptCollapseButton = Nodelist.list["oScriptCollapseButton"]
 onready var oScriptExpandButton = Nodelist.list["oScriptExpandButton"]
 onready var oMessage = Nodelist.list["oMessage"]
+onready var oWinConditionCheckBox = Nodelist.list["oWinConditionCheckBox"]
+onready var oSlabPlacement = Nodelist.list["oSlabPlacement"]
 
 onready var numberFields = [[oPortalRateField, "SET_GENERATE_SPEED", "400"], [oGoldField, "START_MONEY", "2500"], [oMaxCreaturesField, "MAX_CREATURES", "25"]]
 onready var availableParents = [oCreaturePool, oHeroPool, oRoomsAvailable, oMagicAvailable, oTrapsAvailable, oDoorsAvailable]
@@ -50,6 +52,8 @@ var tabs = [] # In the order of tab_targets
 var aiOptions = [] # In the order of players
 var scriptPreview # A copy of the script editor, so previews never enter the editor's undo history
 var previewText = "" # Drawn faded in the gap left for it, since TextEdit can't fade a single line
+var winCondition = false # Keeps the victory blocks matching the map
+var victoryUpdateQueued = false
 var fieldColor # The theme's text colour, faded on a keeper's tab while a field shows what All players gives it
 
 const CLASSIC_CREATURES = [19, 24, 18, 16, 26, 27, 29, 21, 30, 22, 17, 20, 28, 15, 25, 14, 12, 8, 5, 3, 2, 4, 11, 9, 1, 10, 13, 6, 7]
@@ -136,6 +140,7 @@ func _ready():
 			oAIOption.get_parent().add_child(option)
 		aiOptions.append(option)
 	oUniqueSettingsCheckBox.connect("toggled", self, "_on_UniqueSettingsCheckBox_toggled")
+	oWinConditionCheckBox.connect("toggled", self, "_on_WinConditionCheckBox_toggled")
 	oConfirmDiscardUniqueSettings.connect("confirmed", self, "_on_ConfirmDiscardUniqueSettings_confirmed")
 	fieldColor = oGoldField.get_color("font_color")
 	for control in [oPortalRateField, oGoldField, oMaxCreaturesField]:
@@ -313,7 +318,7 @@ func open():
 		if call.command.ends_with("_AVAILABLE") and call.line.depth == 0 and target >= 0:
 			tabs[target].pressed = true
 			break
-	refresh() # Opening never edits the script, victory blocks are only updated by the options that affect them
+	refresh() # Opening never edits the script
 
 
 # Reads every control's value back from the script, so the script is always the only source of truth.
@@ -348,6 +353,8 @@ func refresh():
 		oBasicNotice.text = "This script is empty. The default setup makes the map playable."
 	if oBasicOptions.visible == false:
 		return
+	oWinConditionCheckBox.set_pressed_no_signal(winCondition)
+	oWinConditionCheckBox.disabled = has_own_victory(parsed)
 	var targets = own_targets(parsed)
 	for index in tabs.size():
 		for style in ["normal", "hover", "pressed", "disabled"]: # Only the background, so the keeper's symbol keeps its colour
@@ -592,19 +599,62 @@ func _on_AIOption_item_selected(index, player):
 # The heroes always exist in KeeperFX, so their heart counts without a COMPUTER_PLAYER line.
 func set_victory(text):
 	var parsed = patcher.parse(text)
+	if has_own_victory(parsed):
+		return text
 	var humans = human_slots(text)
 	var opposed = humans > 1 or oInstances.check_for_dungeon_heart(Constants.PLAYER_WHITE)
 	for index in range(humans, players.size()):
 		opposed = opposed or (patcher.find(parsed, "COMPUTER_PLAYER", [players[index]]).empty() == false and oInstances.check_for_dungeon_heart(Constants.SEATS[index]))
+	for index in players.size():
+		text = patcher.set_block(text, victory_block(players[index]), winCondition and opposed and index < humans).text
+	return text
+
+
+func victory_block(player):
+	return ["IF(" + player + ",ALL_DUNGEONS_DESTROYED == 1)", "\tWIN_GAME", "ENDIF"]
+
+
+func count_victory_blocks(parsed):
+	var count = 0
+	for player in players:
+		count += patcher.find_block(parsed, victory_block(player)).size()
+	return count
+
+
+# Whether the script has a WIN_GAME outside of the victory blocks, such a script is left alone
+func has_own_victory(parsed):
 	var wins = 0
 	for line in parsed.lines:
 		wins += int(patcher.squash(line.text).begins_with("WIN_GAME"))
-	var result = text
-	for index in players.size():
-		var block = ["IF(" + players[index] + ",ALL_DUNGEONS_DESTROYED == 1)", "\tWIN_GAME", "ENDIF"]
-		wins -= patcher.find_block(parsed, block).size()
-		result = patcher.set_block(result, block, opposed and index < humans).text
-	return text if wins > 0 else result # A script with a victory of its own is left alone
+	return wins > count_victory_blocks(parsed)
+
+
+# For scripts that changed outside of the basic options. Only checked while the script already has the blocks it would be given, so hand-written ones are never edited unasked.
+# Without an enemy heart there are no blocks to recognize it by, so then it only stays checked.
+func detect_win_condition(wasOn):
+	var parsed = patcher.parse(oDataScript.data)
+	winCondition = true
+	winCondition = (wasOn or count_victory_blocks(parsed) > 0) and has_own_victory(parsed) == false and set_victory(oDataScript.data) == oDataScript.data
+
+
+func _on_WinConditionCheckBox_toggled(on):
+	winCondition = on
+	apply({"text": set_victory(oDataScript.data), "line": 0})
+
+
+# Called whenever a dungeon heart or the map's kind changes, even while the window is closed
+func queue_victory_update():
+	if victoryUpdateQueued == false:
+		victoryUpdateQueued = true
+		call_deferred("update_victory")
+
+
+func update_victory():
+	while oSlabPlacement.activeGenerations > 0: # Hearts can be missing part way through
+		yield(get_tree(), "idle_frame")
+	victoryUpdateQueued = false
+	if winCondition:
+		apply({"text": set_victory(oDataScript.data), "line": 0})
 
 
 # KeeperFX seats humans in the order of players and a computer takes any seat with COMPUTER_PLAYER,
@@ -637,6 +687,7 @@ func _on_available_quantity_changed(button):
 
 
 func add_default_setup():
+	winCondition = true
 	var text = oDataScript.data
 	if oCurrentFormat.selected == Constants.KfxFormat:
 		text = patcher.set_level_version(text).text

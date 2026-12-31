@@ -204,6 +204,7 @@ func set_ownership(setval):
 	ownership = setval
 	if is_inside_tree():
 		call_deferred("set_ownership_material")
+		oInstances.update_victory(self)
 	update_instance_list()
 
 func set_ownership_material():

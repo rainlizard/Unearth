@@ -16,6 +16,7 @@ onready var oOnlyOwnership = Nodelist.list["oOnlyOwnership"]
 onready var oDataOwnership = Nodelist.list["oDataOwnership"]
 onready var oCurrentFormat = Nodelist.list["oCurrentFormat"]
 onready var oCfgLoader = Nodelist.list["oCfgLoader"]
+onready var oScriptGenerator = Nodelist.list["oScriptGenerator"]
 
 
 var thingScn = preload("res://Scenes/ThingInstance.tscn")
@@ -32,10 +33,18 @@ func add_instance(id):
 	all_instances.append(id)
 	add_child(id)
 	update_imported_creatures(id)
+	update_victory(id)
 
 func update_imported_creatures(id):
 	if id.thingType == Things.TYPE.CREATURE and bulk_loading == false:
 		oCfgLoader.asset_creatures.queue_update()
+
+func update_victory(id):
+	if is_dungeon_heart(id):
+		oScriptGenerator.queue_victory_update()
+
+func is_dungeon_heart(id):
+	return id.thingType == Things.TYPE.OBJECT and id.subtype == 5
 
 func place_new_light(newThingType, newSubtype, newPosition, newOwnership, newAttached = false):
 	var id = lightScn.instance()
@@ -544,6 +553,7 @@ func kill_instance(id): # Multi-thread safe
 	all_instances.erase(id)
 	instances_to_erase.append(id)
 	update_imported_creatures(id)
+	update_victory(id)
 
 
 func manage_things_on_slab(xSlab, ySlab, slabID, ownership, options = {}):
@@ -710,7 +720,7 @@ func get_free_action_point_number():
 
 func return_dungeon_heart(ownership):
 	for id in all_instances:
-		if is_instance_valid(id) and id.thingType == Things.TYPE.OBJECT and id.subtype == 5: # Dungeon Heart
+		if is_instance_valid(id) and is_dungeon_heart(id):
 			if id.ownership == ownership:
 				return id
 	return null
@@ -730,7 +740,7 @@ func return_action_point(number):
 
 func check_for_dungeon_heart(ownership):
 	for id in all_instances:
-		if is_instance_valid(id) and id.thingType == Things.TYPE.OBJECT and id.subtype == 5: # Dungeon Heart
+		if is_instance_valid(id) and is_dungeon_heart(id):
 			if id.ownership == ownership:
 				return true
 	return false

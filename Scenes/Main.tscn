@@ -5052,8 +5052,7 @@ Human: solo games always give Red to the human.
 Player: a human, or a computer when the lobby's Computer players option is on. Humans are seated from Red, so the map's Players counts these up to the first CPU.
 CPU only: a computer plays it, whatever the lobby's Computer players option.
 Roaming CPU: plays like the heroes, so it needs no dungeon heart. Requires KeeperFX and adds LEVEL_VERSION(1).
-Dimmed keepers have no dungeon heart on the map.
-Humans win by destroying every enemy dungeon heart. The ALL_DUNGEONS_DESTROYED win blocks follow the keepers, unless the script has a WIN_GAME of its own."
+Dimmed keepers have no dungeon heart on the map."
 size_flags_horizontal = 3
 custom_colors/font_color_disabled = Color( 1, 1, 1, 0.45 )
 text = "Idle"
@@ -5104,6 +5103,13 @@ margin_right = 295.0
 margin_bottom = 31.0
 rect_min_size = Vector2( 90, 0 )
 placeholder_text = "unset"
+
+[node name="WinConditionCheckBox" type="CheckBox" parent="Ui/UiSystem/ScriptGeneratorWindow/MarginContainer/ScriptGenerator/GeneratorContainer/BasicOptions/BasicSections/MapCard/MapRow"]
+hint_tooltip = "Humans win by destroying every enemy dungeon heart.
+Checked, the ALL_DUNGEONS_DESTROYED win blocks are kept up to date as dungeon hearts, the players above and the map's kind change, even while this window is closed. They're only added while the map has an enemy dungeon heart.
+Unchecked, they are left as they are. Unchecking removes them.
+Disabled while the script has a WIN_GAME of its own."
+text = "Win condition"
 
 [node name="TabsRow" type="HBoxContainer" parent="Ui/UiSystem/ScriptGeneratorWindow/MarginContainer/ScriptGenerator/GeneratorContainer/BasicOptions/BasicSections/MapCard/MapRow"]
 margin_left = 319.0

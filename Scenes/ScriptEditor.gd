@@ -36,6 +36,7 @@ func initialize_for_new_map():
 func _on_ScriptTextEdit_text_changed():
 	set_script_as_edited(true)
 	set_script_data(oScriptTextEdit.text)
+	oScriptGenerator.detect_win_condition(oScriptGenerator.winCondition)
 
 
 func set_script_as_edited(edited):
@@ -121,6 +122,7 @@ func _on_DeleteScriptButton_pressed():
 func _on_ConfirmScriptDeletion_confirmed():
 	oCurrentMap.DKScript_enabled = false
 	oDataScript.data = "" # Editing the script recreates it, so don't leave the deleted text in the script editor
+	oScriptGenerator.detect_win_condition(false)
 	update_texteditor()
 	oEditor.mapHasBeenEdited = true
 	oMessage.quick("DKScript file will be removed on next save.")

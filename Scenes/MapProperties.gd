@@ -197,6 +197,7 @@ func _on_LandViewLineEdit_text_changed(new_text):
 func _on_KindOptionButton_item_selected(index):
 	oEditor.mapHasBeenEdited = true
 	oDataLof.KIND = kind_options[oKindOptionButton.text]
+	oScriptGenerator.queue_victory_update() # Only multiplayer maps have several humans
 	update_section_visibility()
 	oGame.reconstruct_command_line() # Multiplayer kind adds -1player
 

@@ -268,6 +268,7 @@ func continue_load(map):
 	oEditor.set_view_2d()
 
 	# Update for Undo
+	oScriptGenerator.queue_victory_update()
 
 	oDisplaySlxNumbers.update()
 
@@ -303,6 +304,7 @@ func _warn_missing_tilesets():
 func continue_load_openmap(map, show_opened_message = true, reset_camera = true):
 	oEditor.mapHasBeenEdited = false
 	oOwnerSelection.update_ownership_head_icons()
+	oScriptGenerator.detect_win_condition(oScriptGenerator.winCondition and reset_camera == false) # The camera is only kept when the same map is reopened, such as after saving
 	oScriptGenerator.update_options_based_on_mapformat()
 	oPickSlabWindow.add_slabs()
 	oOnlyOwnership.update_grid_items()

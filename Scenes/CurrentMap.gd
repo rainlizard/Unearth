@@ -309,4 +309,5 @@ func reload_script_file(file_type, data_node, message, update_editor):
 					oOpenMap.open_map(path, {"show_opened_message": false, "reset_camera": false})
 					return
 				oMessage.quick("Type declarations changed. Save the map to refresh available types.")
+			oScriptGenerator.detect_win_condition(oScriptGenerator.winCondition)
 			oScriptGenerator.refresh()
