@@ -7244,8 +7244,35 @@ margin_right = 1580.0
 margin_bottom = 880.0
 size_flags_horizontal = 3
 
-[node name="CfgFullSide" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer"]
+[node name="CfgMinimalSide" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer"]
 margin_right = 699.0
+margin_bottom = 880.0
+rect_min_size = Vector2( 128, 0 )
+size_flags_horizontal = 3
+
+[node name="CfgLinkClip" type="Control" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
+rect_min_size = Vector2( 0, 21 )
+rect_clip_content = true
+
+[node name="CfgMinimalLink" type="LinkButton" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide/CfgLinkClip"]
+margin_bottom = 21.0
+custom_colors/font_color = Color( 1, 1, 1, 0.376471 )
+custom_colors/font_color_hover = Color( 1, 1, 1, 1 )
+underline = 2
+
+[node name="CfgMinimalText" type="TextEdit" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
+margin_top = 25.0
+margin_right = 699.0
+margin_bottom = 880.0
+size_flags_vertical = 3
+readonly = true
+syntax_highlighting = true
+show_line_numbers = true
+caret_blink = true
+
+[node name="CfgFullSide" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer"]
+margin_left = 711.0
+margin_right = 1410.0
 margin_bottom = 880.0
 rect_min_size = Vector2( 128, 0 )
 size_flags_horizontal = 3
@@ -7276,33 +7303,6 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource( 47 )
-
-[node name="CfgMinimalSide" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer"]
-margin_left = 711.0
-margin_right = 1410.0
-margin_bottom = 880.0
-rect_min_size = Vector2( 128, 0 )
-size_flags_horizontal = 3
-
-[node name="CfgLinkClip" type="Control" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
-rect_min_size = Vector2( 0, 21 )
-rect_clip_content = true
-
-[node name="CfgMinimalLink" type="LinkButton" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide/CfgLinkClip"]
-margin_bottom = 21.0
-custom_colors/font_color = Color( 1, 1, 1, 0.376471 )
-custom_colors/font_color_hover = Color( 1, 1, 1, 1 )
-underline = 2
-
-[node name="CfgMinimalText" type="TextEdit" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
-margin_top = 25.0
-margin_right = 699.0
-margin_bottom = 880.0
-size_flags_vertical = 3
-readonly = true
-syntax_highlighting = true
-show_line_numbers = true
-caret_blink = true
 
 [node name="ResizeCurrentMapSize" type="WindowDialog" parent="Ui/UiSystem"]
 visible = true

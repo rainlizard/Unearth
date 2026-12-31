@@ -1,5 +1,5 @@
 extends WindowDialog
-# The left side has a whole config file to edit. The right side has the few lines of it that get saved with the map.
+# The left pane shows the lines saved with the map. The right pane edits the full config.
 
 onready var oGame = Nodelist.list["oGame"]
 onready var oMenu = Nodelist.list["oMenu"]
@@ -22,13 +22,13 @@ const COLOR_MODIFIED = Color.white
 const COLOR_MODIFIED_ROW = Color8(18, 17, 35) # Added to the background, which brightens it by 1.4, 1.4, 1.7 like other modified panels
 
 var files = {} # {name: {LOAD_CFG_FXDATA: path, LOAD_CFG_CAMPAIGN: path, LOAD_CFG_CURRENT_MAP: path}}, each loaded over the previous. "" for those that don't exist.
-var edits = {} # Full text before and after editing, plus the exact override when edited on the right
+var edits = {} # Full text before and after editing, plus the exact override when edited in the minimal pane
 var currentFile = "rules.cfg"
 var loadedText = ""
 var loadedMinimal = ""
 var minimalText = ""
 var inherited # What the currently shown file gets from the game and the campaign
-var sources = [] # The line on the left for each line on the right
+var sources = [] # The full config line for each minimal line
 var accepted = PoolStringArray()
 var defaults
 var resetLines = {}
