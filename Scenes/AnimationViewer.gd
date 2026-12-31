@@ -27,14 +27,15 @@ var time = 0.0
 var direction = 4.0 # 0 to 8, where 4 faces the viewer
 var tilt = 0.0 # 0 is first person, 1 is top-down
 
-func _ready():
-	oViewerPreview.color = get_stylebox("panel").bg_color
-	oViewerBackground.color = oViewerPreview.color
-
 func _on_ViewerBackground_color_changed(color):
 	oViewerPreview.color = color
 
+func _on_ViewerBackground_popup_closed():
+	Settings.write_cfg("animation_viewer_background", oViewerBackground.color)
+
 func open():
+	oViewerPreview.color = Settings.read_cfg("animation_viewer_background", get_stylebox("panel").bg_color)
+	oViewerBackground.color = oViewerPreview.color
 	animation_loader = AnimationLoader.new()
 	sound_loader = SoundLoader.new()
 	var selected = oViewerThingList.get_selected_items()
