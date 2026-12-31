@@ -9,6 +9,7 @@ onready var oGenerateTerrain = Nodelist.list["oGenerateTerrain"]
 onready var oEditor = Nodelist.list["oEditor"]
 onready var oOverheadGraphics = Nodelist.list["oOverheadGraphics"]
 onready var oOpenMap = Nodelist.list["oOpenMap"]
+onready var oCfgLoader = Nodelist.list["oCfgLoader"]
 onready var oGame = Nodelist.list["oGame"]
 onready var oUiTools = Nodelist.list["oUiTools"]
 onready var oDataWibble = Nodelist.list["oDataWibble"]
@@ -303,4 +304,9 @@ func reload_script_file(file_type, data_node, message, update_editor):
 			oScriptEditor.update_texteditor()
 			oScriptEditor.set_script_as_edited(false)
 		if file_type == "TXT":
+			if oCfgLoader.declarations_changed(data_node.data):
+				if not oEditor.mapHasBeenEdited:
+					oOpenMap.open_map(path, {"show_opened_message": false, "reset_camera": false})
+					return
+				oMessage.quick("Type declarations changed. Save the map to refresh available types.")
 			oScriptGenerator.refresh()

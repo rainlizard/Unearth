@@ -20,8 +20,9 @@ onready var oPlacingSettings = Nodelist.list["oPlacingSettings"]
 #var trapdoor_cfg : Dictionary
 
 var file_exists_checker = File.new()
+var loaded_declarations = []
 
-func start(mapPath):
+func start(mapPath, script_path = ""):
 	var CODETIME_LOADCFG_START = OS.get_ticks_msec()
 	Things.clear_dynamic_lists()
 	Things.reset_thing_data_to_default()
@@ -46,12 +47,24 @@ func start(mapPath):
 			mod_zip_paths = Utils.get_filetype_in_directory(mods_dir, "zip", true)
 			mod_zip_paths.sort()
 	var campaign_cfg = load_cfgs(mapPath, mod_zip_paths)
+	loaded_declarations = []
 	var discovered = {}
+	var script_file = File.new()
 	if oCurrentFormat.selected == Constants.KfxFormat:
 		discovered = discover_creatures(mapPath, campaign_cfg.get("common", {}))
-	for species in discovered:
-		register_creature(species)
+		if script_path != "" and script_file.open(script_path, File.READ) == OK:
+			loaded_declarations = BasicScriptPatcher.new().parse(script_file.get_as_text()).declarations
+			script_file.close()
+	var copies = load_type_declarations(loaded_declarations, discovered)
 	load_creature_stats_data(mapPath, campaign_cfg, mod_zip_paths, discovered)
+	for target_name in copies:
+		var target = Things.find_subtype_by_name(Things.TYPE.CREATURE, target_name)
+		var source = Things.find_subtype_by_name(Things.TYPE.CREATURE, copies[target_name])
+		Things.DATA_CREATURE[target][Things.SPRITE] = Things.DATA_CREATURE[source][Things.SPRITE]
+		var stats = oConfigFileManager.current_data.creature_stats
+		var source_file = Things.DATA_CREATURE[source][Things.NAME_ID].to_lower() + ".cfg"
+		var target_file = Things.DATA_CREATURE[target][Things.NAME_ID].to_lower() + ".cfg"
+		stats[target_file] = stats.get(source_file, {}).duplicate(true)
 	oCustomSlabSystem.load_unearth_custom_slabs_file()
 	Settings.load_slab_doodads()
 	oPlacingSettings.update_doodads()
@@ -328,6 +341,11 @@ func next_type_id(data):
 		next_id = max(next_id, id + 1)
 	return next_id
 
+func declarations_changed(source):
+	if oCurrentFormat.selected == Constants.OldFormat:
+		return false
+	return not deep_equal(loaded_declarations, BasicScriptPatcher.new().parse(source).declarations)
+
 func get_mod_order():
 	var order = {}
 	var file = File.new()
@@ -390,6 +408,42 @@ func discover_creatures(mapPath, common):
 
 func register_creature(species):
 	Things.DATA_CREATURE[next_type_id(Things.DATA_CREATURE)] = [species, get_sprite(species, -1), "CREATURE"]
+
+# Declared creatures get their IDs before discovered ones. Returns {copied creature: source creature}.
+func load_type_declarations(declarations, discovered):
+	var undeclared = discovered.duplicate()
+	var copies = {}
+	var rooms = oConfigFileManager.current_data.get("terrain.cfg", {})
+	for call in declarations:
+		var type_name = call.args.back()
+		match call.command:
+			"NEW_CREATURE_TYPE", "COPY_CREATURE_TYPE":
+				if Things.find_subtype_by_name(Things.TYPE.CREATURE, type_name) != null:
+					continue
+				if not undeclared.has(type_name) and Things.DATA_CREATURE.size() + undeclared.size() > Things.MAX_CREATURES:
+					continue
+				if call.command == "COPY_CREATURE_TYPE":
+					var source = call.args[0]
+					if undeclared.has(type_name) or (not undeclared.has(source) and Things.find_subtype_by_name(Things.TYPE.CREATURE, source) == null):
+						continue
+					copies[type_name] = source
+				undeclared.erase(type_name)
+				register_creature(type_name)
+			"NEW_OBJECT_TYPE":
+				var id = next_type_id(Things.DATA_OBJECT)
+				if id < 1999:
+					Things.DATA_OBJECT[id] = [type_name, get_sprite(type_name, -1), null]
+			"NEW_TRAP_TYPE":
+				var id = next_type_id(Things.DATA_TRAP)
+				if id < 2000:
+					Things.DATA_TRAP[id] = [type_name, get_sprite(type_name, -1)]
+			"NEW_ROOM_TYPE":
+				var id = next_type_id(rooms)
+				if id < 255:
+					rooms[id] = {"Name": type_name, "Preloaded": true}
+	for species in undeclared:
+		register_creature(species)
+	return copies
 
 func load_creature_stats_data(mapPath, campaign_cfg, mod_zip_paths, discovered):
 	var data = {}

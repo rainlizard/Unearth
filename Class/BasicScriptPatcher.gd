@@ -17,6 +17,14 @@ const COMMANDS = { # [argument count, identity argument count, group of lines it
 	"DOOR_AVAILABLE": [4, 2, 8],
 }
 
+const TYPE_DECLARATIONS = {
+	"NEW_CREATURE_TYPE": 1,
+	"COPY_CREATURE_TYPE": 2,
+	"NEW_OBJECT_TYPE": 1,
+	"NEW_TRAP_TYPE": 1,
+	"NEW_ROOM_TYPE": 1,
+}
+
 var order = {} # Ranks identity arguments, such as players and items, so new calls are inserted in order. Unranked ones go last.
 var call_regex = RegEx.new()
 var if_regex = RegEx.new()
@@ -36,7 +44,7 @@ func _init():
 # Only calls with the right argument count are kept, with uppercase arguments and players by their PLAYERx name.
 # error_line is the first unmatched IF/ENDIF line, or 0 when the script is valid.
 func parse(source):
-	var parsed = {"lines": [], "calls": [], "error_line": 0, "version": 0}
+	var parsed = {"lines": [], "calls": [], "declarations": [], "error_line": 0, "version": 0}
 	var open_ifs = []
 	var in_comment = false
 	var start = 0
@@ -54,7 +62,17 @@ func parse(source):
 			line.depth = open_ifs.size()
 		var found = call_regex.search(line.text)
 		var command = found.get_string(1).to_upper() if found != null else ""
-		if COMMANDS.has(command) and found.get_string(2).count(",") == COMMANDS[command][0] - 1:
+		if TYPE_DECLARATIONS.has(command):
+			var args = []
+			for raw in found.get_string(2).split(","):
+				var arg = raw.strip_edges().trim_prefix("\"").trim_suffix("\"").to_upper()
+				if arg.empty() or not arg.is_valid_identifier() or arg.length() >= 64:
+					break
+				args.append(arg)
+			# KeeperFX only knows these commands after a LEVEL_VERSION above 0
+			if parsed.version > 0 and args.size() == TYPE_DECLARATIONS[command] and found.get_string(2).count(",") == args.size() - 1:
+				parsed.declarations.append({"command": command, "args": args})
+		elif COMMANDS.has(command) and found.get_string(2).count(",") == COMMANDS[command][0] - 1:
 			var call = {"command": command, "args": [], "spans": [], "line": line}
 			var offset = line.start + found.get_start(2)
 			for raw in found.get_string(2).split(","):

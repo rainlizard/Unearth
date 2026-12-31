@@ -146,7 +146,7 @@ func save_map(filePath):
 	oMapSettingsWindow.visible = false
 	if queueExit:
 		get_tree().quit()
-	elif directory_changed:
+	elif directory_changed or oCfgLoader.declarations_changed(oDataScript.data):
 		oOpenMap.open_map(filePath, {"show_opened_message": false, "reset_camera": false})
 	return true
 

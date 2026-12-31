@@ -168,6 +168,9 @@ func update_options_based_on_mapformat():
 			parent.remove_child(button)
 			button.queue_free()
 	for i in get_room_list():
+		if i[0] == null:
+			add_available_button(oRoomsAvailable, "ROOM_AVAILABLE", i[1], null, i[1].capitalize(), false)
+			continue
 		add_available_button(oRoomsAvailable, "ROOM_AVAILABLE", i[1], Slabs.icons.get(Slabs.fetch_idname(i[0]), null), Slabs.fetch_name(i[0]), i[2] == 1)
 	for i in get_magic_list():
 		add_available_button(oMagicAvailable, "MAGIC_AVAILABLE", i[1], Things.fetch_icon_sprite(Things.TYPE.OBJECT, i[0], ICON_SIZE, CREATURE_ICON_SCALE), Things.fetch_name(Things.TYPE.OBJECT, i[0]), i[2] == 1)
@@ -197,6 +200,9 @@ func get_room_list():
 		var room = roomData[roomID]
 		var roomName = room.get("Name", "")
 		if roomName == "" or roomID in [0, 1, 7] or has_value(roomList, 1, roomName):
+			continue
+		if room.get("Preloaded", false):
+			roomList.append([null, roomName, 0])
 			continue
 		var slabID = room.get("SlabAssign", "")
 		if typeof(slabID) == TYPE_STRING:

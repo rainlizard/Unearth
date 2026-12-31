@@ -167,7 +167,10 @@ func open_map(filePath, options = {}):
 		else:
 			oCurrentFormat.selected = Constants.OldFormat
 	
-	oCfgLoader.start(filePath)
+	var script_path = ""
+	if oCurrentMap.DKScript_enabled:
+		script_path = mapFilePaths["TXT"][oCurrentMap.PATHSTRING]
+	oCfgLoader.start(filePath, script_path)
 	oDataLof.use_campaign_map_size(filePath)
 	
 	# Load files
