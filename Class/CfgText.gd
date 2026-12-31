@@ -1,12 +1,17 @@
 extends Reference
 class_name CfgText
-# The text of a .cfg file, understood the way KeeperFX loads it: a file only overrides the keys it has.
+# The text of a .cfg or .toml file, understood the way KeeperFX loads it: a file only overrides the keys it has.
 # KeeperFX uses the first section of each name and the last value of each key, so other copies of them are IGNORED.
 
-enum {IGNORED, COMMENT, SECTION, KEY}
+enum {IGNORED, COMMENT, SECTION, KEY, CONTINUED}
 
 const LIST_SECTIONS = ["research", "sacrifices"] # KeeperFX empties these when a file has them, so they're only ever saved whole
+const WHOLE_BLOCK_FILES = ["slabset.toml", "playerstates.toml", "textureanim.toml", "translation.toml", "spritecolors.toml"] # KeeperFX also resets what a block in these leaves out
+const ARRAYS_FILE = "spritecolors.toml" # Has arrays instead of blocks, so each array is treated as a section
 
+var fileName = ""
+var isToml = false
+var commentMark = ";"
 var text = ""
 var lines = []
 var sections = {} # {section: {"header": line number, "last_key": line number, "keys": {key: line number}, "list": [values], "entries": [line numbers], "comments": [comments]}}
@@ -17,12 +22,29 @@ static func section_name(header):
 	return header.substr(1).split("]")[0].strip_edges().to_lower()
 
 
-static func list_at(rows, number):
+# Returns null if the row doesn't start a section. TOML names are case-sensitive.
+func header_name(row):
+	if fileName == ARRAYS_FILE:
+		return row.split("=")[0].strip_edges() if "=" in row and not row[0] in ["[", "#"] else null
+	if not row.begins_with("["):
+		return null
+	if not isToml:
+		return section_name(row)
+	row = row.split("#")[0].strip_edges()
+	if row.begins_with("[[") or "," in row or not row.ends_with("]"): # Belongs to the current block
+		return null
+	return row.substr(1, row.length() - 2).strip_edges()
+
+
+func is_list(sectionName):
+	return sectionName != "" and fileName in WHOLE_BLOCK_FILES if isToml else sectionName in LIST_SECTIONS
+
+
+func list_at(rows, number):
 	for i in range(number, -1, -1):
-		var row = rows[i].strip_edges()
-		if row.begins_with("["):
-			var name = section_name(row)
-			return name if name in LIST_SECTIONS else ""
+		var name = header_name(rows[i].strip_edges())
+		if name != null:
+			return name if is_list(name) else ""
 	return ""
 
 
@@ -35,7 +57,7 @@ static func common_tail(before, after, first = 0):
 
 
 # A list can grow or shrink, but its boundaries stay fixed.
-static func allows_edit(before, after):
+func allows_edit(before, after):
 	var first = 0
 	var end = min(before.size(), after.size())
 	while first < end and before[first] == after[first]:
@@ -45,7 +67,7 @@ static func allows_edit(before, after):
 	if inList:
 		for rows in [before, after]:
 			for i in range(first, rows.size() - tail):
-				if rows[i].strip_edges().begins_with("["):
+				if header_name(rows[i].strip_edges()) != null:
 					return false
 	if before.size() != after.size():
 		return inList
@@ -53,7 +75,7 @@ static func allows_edit(before, after):
 		if before[i] == after[i]:
 			continue
 		var equals = before[i].find("=")
-		if equals < 0 or before[i].strip_edges().left(1) in ["[", ";"] or not after[i].begins_with(before[i].left(equals + 1)):
+		if equals < 0 or before[i].strip_edges().left(1) in ["[", commentMark] or not after[i].begins_with(before[i].left(equals + 1)):
 			if inList: # List entries can be replaced entirely.
 				continue
 			return false
@@ -63,17 +85,45 @@ static func allows_edit(before, after):
 	return true
 
 
-func _init(setText):
+# Returns what a TOML value still needs to be closed with after this row
+static func open_value(row, open):
+	for quote in ["\"\"\"", "'''"]:
+		if open in ["", quote] and row.count(quote) % 2 == 1:
+			return quote if open == "" else ""
+	return open
+
+
+# Where the value that starts on the given line ends
+func value_end(number):
+	number += 1
+	while number < lines.size() and lines[number].type == CONTINUED:
+		number += 1
+	return number
+
+
+func _init(setText, setFileName = ""):
+	fileName = setFileName
+	isToml = fileName.ends_with("toml")
+	commentMark = "#" if isToml else ";"
 	text = setText.replace("\r", "")
 	var section = {"comments": []}
 	var sectionName = ""
+	var open = "" # The quotes of an unfinished TOML string
+	var depth = 0 # Unclosed brackets of a TOML array
 	for lineText in text.split("\n"):
 		var number = lines.size()
-		lineText = lineText.strip_edges()
+		var isContinued = open != "" or depth > 0
+		if open == "":
+			lineText = lineText.strip_edges()
+		var header = null if isContinued else header_name(lineText)
 		var line = {"text": lineText, "type": IGNORED, "section": sectionName, "key": "", "value": ""}
 		lines.append(line)
-		if lineText.begins_with("["):
-			sectionName = section_name(lineText)
+		if isToml and header == null and (isContinued or not lineText.begins_with("#")):
+			open = open_value(lineText, open)
+			if not is_list(sectionName):
+				depth = int(max(0, depth + lineText.count("[") - lineText.count("]")))
+		if header != null:
+			sectionName = header
 			line.section = sectionName
 			section = {"header": number, "last_key": number, "keys": {}, "list": [], "entries": [], "comments": []}
 			if sections.has(sectionName):
@@ -81,21 +131,32 @@ func _init(setText):
 			else:
 				line.type = SECTION
 				sections[sectionName] = section
-		elif lineText == "" or (section.has("header") == false and sectionName != ""):
+		elif isContinued and not is_list(sectionName): # Joined into one line
+			line.type = CONTINUED
+			if section.has("header"):
+				var start = lines[section.keys.values().max()]
+				start.text = start.text.split("#")[0].strip_edges() + " " + lineText.split("#")[0].strip_edges()
+				start.value = start.text.substr(start.text.find("=") + 1).strip_edges()
+				section.last_key = number
+		elif (lineText == "" and not isContinued) or (section.has("header") == false and sectionName != ""):
 			continue
-		elif lineText.begins_with(";"):
+		elif lineText.begins_with(commentMark) and not isContinued:
 			line.type = COMMENT
 			comments[lineText] = number
 			section.comments.append(lineText)
 		elif section.has("header"):
 			line.type = KEY
-			var words = lineText.replace("\t", " ").replace("=", " = ").split(" ", false)
-			line.key = words[0].to_lower()
-			words.remove(0)
-			while words.empty() == false and words[0] == "=": # KeeperFX accepts any number of "=", or none
+			if isToml:
+				line.key = lineText.split("=")[0].strip_edges()
+				line.value = lineText.substr(lineText.find("=") + 1).strip_edges()
+			else:
+				var words = lineText.replace("\t", " ").replace("=", " = ").split(" ", false)
+				line.key = words[0].to_lower()
 				words.remove(0)
-			line.value = " ".join(words)
-			if sectionName in LIST_SECTIONS:
+				while words.empty() == false and words[0] == "=": # KeeperFX accepts any number of "=", or none
+					words.remove(0)
+				line.value = " ".join(words)
+			if is_list(sectionName):
 				section.list.append(line.key + " " + line.value)
 				section.entries.append(number)
 			elif section.keys.has(line.key):
@@ -133,19 +194,24 @@ func apply(over):
 					pending.append(line.text)
 					continue
 				var section = sections[line.section]
+				if fileName == ARRAYS_FILE:
+					output[section.header][0] = line.text
 				if not pending.empty():
 					output[section.header].push_front("\n".join(pending))
 					pending = []
 				end = output[section.last_key]
-				if line.section in LIST_SECTIONS and section.keys.empty() == false:
+				if is_list(line.section) and section.keys.empty() == false:
 					var first = section.entries[0]
 					for number in range(first, section.last_key + 1):
 						output[number].clear()
 					end = output[first - 1]
 			KEY:
 				var keys = sections[line.section].keys if sections.has(line.section) else {}
-				if keys.has(line.key) and not line.section in LIST_SECTIONS:
-					output[keys[line.key]][0] = "\n".join(newComments + [line.text])
+				if keys.has(line.key) and not is_list(line.section):
+					var number = keys[line.key]
+					output[number][0] = "\n".join(newComments + [line.text])
+					for i in range(number + 1, value_end(number)):
+						output[i].pop_front()
 				else:
 					end.append_array(newComments + [line.text])
 				newComments = []
@@ -175,7 +241,7 @@ func diff(inherited):
 		var isChanged = false
 		var section = inherited.sections.get(line.section)
 		match line.type:
-			IGNORED:
+			IGNORED, CONTINUED:
 				continue
 			COMMENT:
 				isChanged = inherited.comments.has(line.text) == false
@@ -184,12 +250,14 @@ func diff(inherited):
 					header = -1
 			SECTION:
 				header = number
-				wholeSection = section != null and line.section in LIST_SECTIONS and is_list_changed(section, sections[line.section], inherited.comments)
+				wholeSection = section != null and is_list(line.section) and is_list_changed(section, sections[line.section], inherited.comments)
+				if section != null and fileName == ARRAYS_FILE and inherited.lines[section.header].text != line.text:
+					wholeSection = true
 				isChanged = section == null or wholeSection
 			KEY:
 				if section == null:
 					isChanged = true
-				elif line.section in LIST_SECTIONS:
+				elif is_list(line.section):
 					isChanged = section.list.has(line.key + " " + line.value) == false
 				else:
 					isChanged = section.keys.has(line.key) == false or inherited.lines[section.keys[line.key]].value != line.value
@@ -227,7 +295,7 @@ func sources_for(over):
 				number = section.header
 				entry = 0
 			elif line.type == KEY:
-				if line.section in LIST_SECTIONS:
+				if is_list(line.section):
 					if entry < section.entries.size():
 						number = section.entries[entry]
 					entry += 1

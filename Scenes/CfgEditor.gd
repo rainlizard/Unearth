@@ -53,13 +53,18 @@ func _ready():
 		textEdit.add_color_override("background_color", oScriptTextEdit.get_color("background_color"))
 		for color in ["font_color", "font_color_readonly", "number_color"]:
 			textEdit.add_color_override(color, oScriptTextEdit.get_color("function_color"))
-		textEdit.add_color_region("=", "", Color.transparent, true)
 		textEdit.connect("draw", self, "draw_values", [textEdit])
-		textEdit.add_color_region(";", "", COLOR_COMMENT, true)
-		textEdit.add_color_region("[", "]", oScriptTextEdit.get_color("font_color"))
 	oCfgFullMarks.color = COLOR_MODIFIED_ROW
 	oCfgFullMarks.material = CanvasItemMaterial.new()
 	oCfgFullMarks.material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+
+
+func set_comment_mark(mark):
+	for textEdit in [oCfgFullText, oCfgMinimalText]:
+		textEdit.clear_colors()
+		textEdit.add_color_region("=", "", Color.transparent, true)
+		textEdit.add_color_region(mark, "", COLOR_COMMENT, true)
+		textEdit.add_color_region("[", "]", oScriptTextEdit.get_color("font_color"))
 
 
 # Godot 3 can't start a comment inside a value region, so draw values using TextEdit's glyph positions.
@@ -79,7 +84,7 @@ func draw_values(textEdit):
 			var x = int((gutter.size.x - font.get_string_size("!").x) / 2)
 			textEdit.draw_char(font, gutter.position + Vector2(x, baseline), "!", "", Color.orange)
 		var equals = row.find("=")
-		var comment = row.find(";")
+		var comment = row.find(inherited.commentMark)
 		if equals < 0 or (comment >= 0 and comment < equals) or row.strip_edges().begins_with("["):
 			continue
 		var color = oScriptTextEdit.get_color("symbol_color")
@@ -200,8 +205,8 @@ func read(path):
 
 
 # Loads the layers over each other, stopping before the given one
-func merge(layers, stopLayer = -1):
-	var merged = CfgText.new("")
+func merge(fileName, layers, stopLayer = -1):
+	var merged = CfgText.new("", fileName)
 	for layer in layers:
 		if layer == stopLayer:
 			break
@@ -212,32 +217,32 @@ func merge(layers, stopLayer = -1):
 func load_layer(base, text):
 	if text == "":
 		return base
-	var over = CfgText.new(text)
-	return over if base.text.strip_edges() == "" else CfgText.new(base.apply(over))
+	var over = CfgText.new(text, base.fileName)
+	return over if base.text.strip_edges() == "" else CfgText.new(base.apply(over), base.fileName)
 
 
 func get_text(fileName):
 	if edits.has(fileName):
 		return edits[fileName].text
-	return merge(files.get(fileName, no_layers())).text
+	return merge(fileName, files.get(fileName, no_layers())).text
 
 
 # What to write to the given layer so that it has the edits. The layers can have changed since, by the Slabset window or by saving into another campaign.
 func get_minimal_text(fileName, layers, savedLayer):
 	var edit = edits[fileName]
-	if not is_cfg(fileName):
-		return edit.minimal
-	var merged = merge(layers)
+	var merged = merge(fileName, layers)
 	if edit.has("minimal") and (edit.minimal == "" or (merged.text == edit.loaded and savedLayer == get_saved_layer(layers))):
 		return edit.minimal
-	return CfgText.new(rebase_text(edit, merged)).diff(merge(layers, savedLayer)).text
+	return CfgText.new(rebase_text(edit, merged), fileName).diff(merge(fileName, layers, savedLayer)).text
 
 
 # The edited text, including what changed in the files since they were loaded
 func rebase_text(edit, merged):
 	if merged.text == "" or merged.text == edit.loaded:
 		return edit.text
-	return merged.apply(CfgText.new(CfgText.new(edit.text).diff(CfgText.new(edit.loaded)).text))
+	var fileName = merged.fileName
+	var changes = CfgText.new(edit.text, fileName).diff(CfgText.new(edit.loaded, fileName))
+	return merged.apply(CfgText.new(changes.text, fileName))
 
 
 func refresh():
@@ -297,15 +302,16 @@ func show_file(fileName):
 	var isAnotherFile = fileName != currentFile
 	currentFile = fileName
 	currentIndex = oCfgFileList.get_selected_items()[0]
-	oCfgFullText.readonly = is_cfg(fileName) == false
+	oCfgFullText.readonly = false
 	oCfgMinimalText.readonly = false
 	oCfgResetList.hide()
 	var savedLayer = get_saved_layer(layers)
-	inherited = merge(layers, savedLayer)
+	inherited = merge(fileName, layers, savedLayer)
+	set_comment_mark(inherited.commentMark)
 	loadedMinimal = read(layers[savedLayer]).replace("\r", "")
-	var loaded = load_layer(inherited, loadedMinimal) if is_cfg(fileName) else inherited
-	loadedText = loaded.text if is_cfg(fileName) else read(layers[oConfigFileManager.LOAD_CFG_FXDATA])
-	if edits.has(fileName) and is_cfg(fileName) and edits[fileName].loaded != loadedText:
+	var loaded = load_layer(inherited, loadedMinimal)
+	loadedText = loaded.text
+	if edits.has(fileName) and edits[fileName].loaded != loadedText:
 		var edit = edits[fileName]
 		if edit.get("minimal") == "": # Everything was cleared
 			edit.text = inherited.text
@@ -320,15 +326,10 @@ func show_file(fileName):
 		oCfgMinimalText.clear_undo_history()
 	for path in layers.values():
 		if path != "":
-			update_view(path == layers[savedLayer])
+			oCfgMinimalText.get_parent().visible = path != layers[savedLayer] # A standalone file only needs the full pane
 			break
 	var override = edits[fileName].get("minimal") if edits.has(fileName) else loadedMinimal
 	update_minimal(loaded if text == loadedText else null, override)
-
-
-func update_view(sameFile):
-	oCfgFullText.get_parent().visible = not sameFile or is_cfg(currentFile)
-	oCfgMinimalText.get_parent().visible = not sameFile or not is_cfg(currentFile)
 
 
 func set_full_text(text, isAnotherFile = false):
@@ -352,26 +353,51 @@ func replace_text(textEdit, text):
 	textEdit.clear_undo_history()
 
 
+# Replaces only the rows that differ, which is fast and can be undone
+func replace_changed_rows(rows):
+	var before = oCfgFullText.text.split("\n")
+	var first = 0
+	var end = min(before.size(), rows.size())
+	while first < end and before[first] == rows[first]:
+		first += 1
+	if first == before.size() and first == rows.size():
+		return
+	var tail = CfgText.common_tail(before, rows, first)
+	if first + tail == end: # Only adding or removing rows, so include a neighbour for the line break
+		if first > 0:
+			first -= 1
+		else:
+			tail = max(0, tail - 1)
+	var last = before.size() - tail - 1
+	var changed = PoolStringArray()
+	for i in range(first, rows.size() - tail):
+		changed.append(rows[i])
+	var column = 0
+	if changed.size() == 1 and first == last: # Leave the key alone, since undoing passes through the row without its replaced part
+		while column < min(changed[0].length(), before[last].length()) and changed[0][column] == before[last][column]:
+			column += 1
+	oCfgFullText.select(first, column, last, before[last].length())
+	oCfgFullText.insert_text_at_cursor("\n".join(changed).substr(column))
+	oCfgFullText.deselect()
+
+
 func update_minimal(current = null, override = null):
 	oCfgMinimalTimer.stop()
 	var layers = files[currentFile]
 	var savedPath = layers[get_saved_layer(layers)]
-	var minimal = {"text": "", "sources": []}
-	var marked = {}
 	resetLines.clear()
-	if is_cfg(currentFile):
-		if current == null:
-			current = CfgText.new(oCfgFullText.text)
-		minimal = current.diff(inherited)
-		marked = minimal.changed if defaults == inherited else current.diff(defaults).changed
-		for line in marked:
-			if current.lines[line].type == CfgText.KEY:
-				resetLines[line] = true
+	if current == null:
+		current = CfgText.new(oCfgFullText.text, currentFile)
+	var minimal = current.diff(inherited)
+	var marked = minimal.changed if defaults == inherited else current.diff(defaults).changed
+	for line in marked:
+		if current.lines[line].type == CfgText.KEY:
+			resetLines[line] = true
 	minimalText = minimal.text if override == null else override
 	update_list_color(currentIndex, minimalText)
 	sources = minimal.sources
-	if is_cfg(currentFile) and minimalText != minimal.text:
-		sources = current.sources_for(CfgText.new(minimalText))
+	if minimalText != minimal.text:
+		sources = current.sources_for(CfgText.new(minimalText, currentFile))
 	if oCfgMinimalText.text != minimalText:
 		var scroll = oCfgMinimalText.scroll_vertical
 		replace_text(oCfgMinimalText, minimalText)
@@ -425,24 +451,24 @@ func update_actions():
 	var number = oCfgFullText.cursor_get_line()
 	if oCfgFullText.readonly or number >= accepted.size():
 		return
-	var list = CfgText.list_at(accepted, number)
+	var list = inherited.list_at(accepted, number)
 	oCfgResetList.visible = list != ""
 	oCfgResetList.disabled = not defaults.sections.has(list)
 
 
 func section_end(cfg, header):
 	var end = header + 1
-	while end < cfg.lines.size() and not cfg.lines[end].text.begins_with("["):
+	while end < cfg.lines.size() and cfg.header_name(cfg.lines[end].text) == null:
 		end += 1
 	return end
 
 
 func reset_line(first, wholeList = false):
-	var current = CfgText.new(oCfgFullText.text)
+	var current = CfgText.new(oCfgFullText.text, currentFile)
 	var line = current.lines[first]
 	var section = defaults.sections.get(line.section)
 	var original = defaults.text.split("\n")
-	var end = first + 1
+	var end = current.value_end(first)
 	var replacement = PoolStringArray()
 	if wholeList:
 		first = current.sections[line.section].header + 1
@@ -452,7 +478,7 @@ func reset_line(first, wholeList = false):
 	elif line.type != CfgText.KEY:
 		return
 	elif section != null:
-		if line.section in CfgText.LIST_SECTIONS:
+		if current.is_list(line.section):
 			# Match by position, accounting for an insertion before an unchanged tail.
 			var edited = current.sections[line.section]
 			var index = edited.entries.find(first)
@@ -462,7 +488,9 @@ func reset_line(first, wholeList = false):
 			if index < section.entries.size() - tail:
 				replacement.append(original[section.entries[index]])
 		elif section.keys.has(line.key):
-			replacement.append(original[section.keys[line.key]])
+			var number = section.keys[line.key]
+			for i in range(number, defaults.value_end(number)):
+				replacement.append(original[i])
 	var rows = accepted
 	for i in range(end - 1, first - 1, -1):
 		rows.remove(i)
@@ -471,7 +499,7 @@ func reset_line(first, wholeList = false):
 	if rows == accepted:
 		return
 	var scroll = oCfgFullText.scroll_vertical
-	oCfgFullText.text = "\n".join(rows)
+	replace_changed_rows(rows)
 	oCfgFullText.cursor_set_line(min(first, rows.size() - 1))
 	oCfgFullText.scroll_vertical = scroll
 	oCfgFullText.grab_focus()
@@ -482,14 +510,14 @@ func _on_CfgFullText_text_changed():
 	var rows = oCfgFullText.text.split("\n")
 	if rows == accepted:
 		return
-	# A standalone cfg has no other pane in which to add or remove keys.
-	if inherited.text.strip_edges() != "" and not CfgText.allows_edit(accepted, rows):
+	# A standalone file has no other pane in which to add or remove keys.
+	if inherited.text.strip_edges() != "" and not inherited.allows_edit(accepted, rows):
 		oCfgFullText.undo()
 		# Godot can group a protected keystroke with earlier valid edits.
 		if oCfgFullText.text != "\n".join(accepted):
 			var line = oCfgFullText.cursor_get_line()
 			var scroll = oCfgFullText.scroll_vertical
-			oCfgFullText.text = "\n".join(accepted)
+			replace_changed_rows(accepted)
 			oCfgFullText.cursor_set_line(line)
 			oCfgFullText.scroll_vertical = scroll
 		return
@@ -525,10 +553,8 @@ func _on_CfgMinimalText_text_changed():
 	if oCfgMinimalText.text == minimalText:
 		return
 	minimalText = oCfgMinimalText.text
-	var current = null
-	if is_cfg(currentFile):
-		current = load_layer(inherited, minimalText)
-		set_full_text(current.text)
+	var current = load_layer(inherited, minimalText)
+	set_full_text(current.text)
 	record_edit(minimalText)
 	update_minimal(current, minimalText)
 
