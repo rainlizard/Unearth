@@ -390,10 +390,9 @@ func update_minimal(current = null, override = null):
 
 
 func format_file_label(path):
-	var label = "(Your file)"
 	if path == "":
-		return label
-	return "/%s/%s %s" % [path.get_base_dir().get_file(), path.get_file(), label]
+		return "(Your file)"
+	return "/%s/%s" % [path.get_base_dir().get_file(), path.get_file()]
 
 
 func _on_link_pressed():
