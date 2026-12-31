@@ -400,7 +400,8 @@ func format_file_label(path):
 func _on_CfgHelpButton_pressed():
 	var help = "Change a default value in the right pane and the left pane updates automatically."
 	help += "\nYou can also edit the left pane directly or click a setting there to find it on the right."
-	help += "\n\nNo files change until you save the map. Only the settings shown in the left pane are saved."
+	help += "\n\nEditing the right pane won't change the game's original config files, even when you save the map."
+	help += "\nUnearth saves only the settings shown in the left pane to the map or campaign config file."
 	oMessage.big("Help", help)
 
 
