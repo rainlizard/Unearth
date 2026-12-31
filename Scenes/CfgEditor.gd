@@ -301,7 +301,8 @@ func _on_CfgFileList_gui_input(event):
 
 
 func _on_CfgFileList_item_selected(index):
-	show_file(oCfgFileList.get_item_text(index))
+	if oCfgFileList.is_item_selectable(index):
+		show_file(oCfgFileList.get_item_text(index))
 
 
 func update_actions():
