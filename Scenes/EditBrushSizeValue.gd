@@ -22,7 +22,7 @@ func _input(event):
 	if visible == false: return
 	if event is InputEventKey and event.pressed == true:
 		
-		if get_focus_owner() is LineEdit and get_focus_owner() != self:
+		if get_focus_owner() is TextEdit or (get_focus_owner() is LineEdit and get_focus_owner() != self):
 			return
 		if oMapSettingsWindow.visible == true: return
 		if oMapBrowser.visible == true: return

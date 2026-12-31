@@ -21,6 +21,7 @@ onready var oMapBackups = Nodelist.list["oMapBackups"]
 onready var oTabTileset = Nodelist.list["oTabTileset"]
 onready var oSlabPlacement = Nodelist.list["oSlabPlacement"]
 onready var oOpenMap = Nodelist.list["oOpenMap"]
+onready var oCfgEditor = Nodelist.list["oCfgEditor"]
 
 var queueExit = false
 
@@ -34,6 +35,7 @@ func save_map(filePath):
 	var map_base_dir = filePath.get_base_dir()
 	# Configs (campaign, folder additions) are loaded per directory, so a map saved into a new directory must be reloaded to pick them up
 	var directory_changed = oCurrentMap.path.get_base_dir().to_lower() != map_base_dir.to_lower()
+	var cfg_edited = oCfgEditor.edits.empty() == false
 	var SAVETIME_START = OS.get_ticks_msec()
 	if oSlabPlacement.block_while_generating():
 		queueExit = false
@@ -115,7 +117,7 @@ func save_map(filePath):
 		queueExit = false
 		return false
 
-	if oConfigFileManager.copy_current_map_files(oCurrentMap.path, filePath) == false:
+	if trash_cfg_files_missing_from_backup(filePath) == false or oConfigFileManager.copy_current_map_files(oCurrentMap.path, filePath) == false:
 		oMessage.big("Error", "Saving failed while copying map config files. Try saving to a different directory.")
 		queueExit = false
 		return false
@@ -129,7 +131,7 @@ func save_map(filePath):
 		return false
 	oCurrentMap.update_config_paths(false)
 
-	if save_config_files(map_filename_no_ext, map_base_dir) == false:
+	if save_config_files(map_filename_no_ext, map_base_dir) == false or save_cfg_edits(filePath, directory_changed) == false:
 		oMessage.big("Error", "Saving failed while writing map config files. Try saving to a different directory.")
 		queueExit = false
 		return false
@@ -146,11 +148,10 @@ func save_map(filePath):
 	oDataClm.store_default_data()
 	Slabset.store_loaded_data()
 	Columnset.store_loaded_data()
-	oConfigFileManager.store_loaded_rules_data()
 	oMapSettingsWindow.visible = false
 	if queueExit:
 		get_tree().quit()
-	elif directory_changed or oCfgLoader.declarations_changed(oDataScript.data):
+	elif directory_changed or cfg_edited or oCfgLoader.declarations_changed(oDataScript.data):
 		oOpenMap.open_map(filePath, {"show_opened_message": false, "reset_camera": false})
 	return true
 
@@ -221,7 +222,7 @@ func save_config_files(map_filename_no_ext, map_base_dir):
 	for file_type in ["slabset.toml", "columnset.toml"]:
 		if save_toml_file(file_type, map_filename_no_ext, map_base_dir) == false:
 			return false
-	return save_cubes_cfg_file("cubes.cfg", map_filename_no_ext, map_base_dir) and save_rules_cfg_file("rules.cfg", map_filename_no_ext, map_base_dir)
+	return save_cubes_cfg_file("cubes.cfg", map_filename_no_ext, map_base_dir)
 
 
 func save_toml_file(file_type, map_filename_no_ext, map_base_dir):
@@ -256,21 +257,37 @@ func config_needs_saving(changed_since_load):
 	return changed_since_load or oCurrentMap.loaded_from_backup
 
 
-func save_rules_cfg_file(file_type, map_filename_no_ext, map_base_dir):
-	if config_needs_saving(oConfigFileManager.rules_changed_since_load()) == false:
-		return true
-	var save_target = get_config_save_target(file_type, map_filename_no_ext, map_base_dir)
-	var file_path = save_target[0]
-	var config_type = save_target[1]
-	
-	var export_success = export_rules_cfg(file_path)
+func save_cfg_edits(map_path, directory_changed):
+	var files = oCfgEditor.find_files(map_path)
+	for file_name in oCfgEditor.edits:
+		var layers = files.get(file_name, oCfgEditor.no_layers())
+		var config_type = oConfigFileManager.LOAD_CFG_CURRENT_MAP if directory_changed else oCfgEditor.get_saved_layer(layers) # Don't edit another campaign's files
+		var file_path = layers[config_type] if layers[config_type] != "" else map_path.get_basename() + "." + file_name
+		var text = oCfgEditor.get_minimal_text(file_name, layers, config_type)
+		if text == "":
+			if delete_config_file_if_exists(file_path, file_name) == false:
+				return false
+			continue
+		var file = File.new()
+		if file.open(file_path, File.WRITE) != OK:
+			return false
+		file.store_string(text)
+		file.close()
+		track_saved_config_file(file_path, file_name, config_type)
+	return true
 
-	if export_success == null:
-		return false
-	if export_success:
-		track_saved_config_file(file_path, file_type, config_type)
-	else:
-		return delete_config_file_if_exists(file_path, file_type)
+
+# Backups are restored in full, so .cfg files that the map has gained since then are removed
+func trash_cfg_files_missing_from_backup(map_path):
+	if oCurrentMap.loaded_from_backup == false:
+		return true
+	var layer = oConfigFileManager.LOAD_CFG_CURRENT_MAP
+	var files = oCfgEditor.find_files(map_path)
+	for file_name in files:
+		var in_backup = oCfgEditor.files.has(file_name) and oCfgEditor.files[file_name][layer] != ""
+		if oCfgEditor.is_cfg(file_name) and files[file_name][layer] != "" and in_backup == false:
+			if delete_config_file_if_exists(files[file_name][layer], file_name) == false:
+				return false
 	return true
 
 
@@ -295,7 +312,6 @@ func get_existing_config_file(file_type):
 	match file_type:
 		"slabset.toml": return oCurrentMap.existing_slabset_file
 		"columnset.toml": return oCurrentMap.existing_columnset_file
-		"rules.cfg": return oCurrentMap.existing_rules_file
 		"cubes.cfg": return oCurrentMap.existing_cubes_file
 	return ""
 
@@ -314,83 +330,6 @@ func get_config_save_target(file_type, map_filename_no_ext, map_base_dir):
 func track_saved_config_file(file_path, file_type, config_type):
 	oConfigFileManager.notify_file_created(file_path, file_type, config_type)
 	print("Saved " + file_type.get_basename() + " to: " + file_path)
-
-
-func export_rules_cfg(file_path):
-	if not oConfigFileManager.current_data.has("rules.cfg") or oConfigFileManager.current_data["rules.cfg"].empty():
-		return false
-	
-	var has_any_changes = false
-	var sections_to_export = {}
-	var rules_data = oConfigFileManager.current_data["rules.cfg"]
-	
-	for section_name in rules_data.keys():
-		var section_data = rules_data[section_name]
-		
-		if section_name == "research" or section_name == "sacrifices":
-			if oConfigFileManager.is_section_different(section_name):
-				sections_to_export[section_name] = section_data
-				has_any_changes = true
-		else:
-			var modified_keys = {}
-			if section_data is Dictionary:
-				for key in section_data.keys():
-					# Keys missing from fxdata (such as differently-cased keys) can only come from campaign/map files, so keep them
-					if oConfigFileManager.is_item_different(section_name, key) or oConfigFileManager.is_item_missing_from_default(section_name, key):
-						modified_keys[key] = section_data[key]
-						has_any_changes = true
-			if not modified_keys.empty():
-				sections_to_export[section_name] = modified_keys
-	
-	if not has_any_changes:
-		return false
-
-	var file = File.new()
-	if file.open(file_path, File.WRITE) != OK:
-		return null
-	
-	for section_name in sections_to_export.keys():
-		file.store_line("[" + section_name + "]")
-		var section_data = sections_to_export[section_name]
-		
-		if section_name == "research" and section_data is Array:
-			for item in section_data:
-				if item is Array and item.size() >= 3:
-					var research_type = str(item[0])
-					var research_item = str(item[1])
-					var research_cost = str(item[2])
-					file.store_line("Research = " + research_type + " " + research_item + " " + research_cost)
-		elif section_name == "sacrifices" and section_data is Array:
-			for item in section_data:
-				if item is Array and item.size() >= 2:
-					var command = str(item[0])
-					var result = str(item[1])
-					var ingredients = []
-					for i in range(2, item.size()):
-						ingredients.append(str(item[i]))
-					if ingredients.size() > 0:
-						var ingredients_text = " ".join(ingredients)
-						file.store_line(command + " = " + result + " " + ingredients_text)
-					else:
-						file.store_line(command + " = " + result)
-		elif section_data is Dictionary:
-			for key in section_data.keys():
-				var value = section_data[key]
-				if value is Array:
-					if value.empty():
-						file.store_line(key + " = ")
-					else:
-						var str_values = []
-						for v in value:
-							str_values.append(str(v))
-						file.store_line(key + " = " + " ".join(str_values))
-				else:
-					file.store_line(key + " = " + str(value))
-		
-		file.store_line("")
-	
-	file.close()
-	return true
 
 
 func delete_config_file_if_exists(file_path, file_type):

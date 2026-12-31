@@ -5,7 +5,6 @@ onready var oPreferencesWindow = Nodelist.list["oPreferencesWindow"]
 onready var oSelector = Nodelist.list["oSelector"]
 onready var oUi = Nodelist.list["oUi"]
 onready var oMain = Nodelist.list["oMain"]
-onready var oScriptTextEdit = Nodelist.list["oScriptTextEdit"]
 onready var oMapBrowser = Nodelist.list["oMapBrowser"]
 
 signal zoom_level_changed
@@ -88,7 +87,7 @@ func _process(delta):
 		#Do not allow mouse window edge panning if window is unfocused
 		panDirectionMouse = Vector2(0,0)
 	
-	if oUi.mouseOnUi == false and oScriptTextEdit.has_focus() == false and oMapBrowser.visible == false:
+	if oUi.mouseOnUi == false and not oMapBrowser.get_focus_owner() is TextEdit and oMapBrowser.visible == false:
 		keyboard_pan()
 	else:
 		panDirectionKeyboard = Vector2(0,0)

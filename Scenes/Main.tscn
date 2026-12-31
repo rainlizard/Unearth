@@ -1,4 +1,4 @@
-[gd_scene load_steps=216 format=2]
+[gd_scene load_steps=213 format=2]
 
 [ext_resource path="res://Scenes/SlabStyle.gd" type="Script" id=1]
 [ext_resource path="res://Scenes/SlabPlacement.gd" type="Script" id=2]
@@ -46,7 +46,7 @@
 [ext_resource path="res://Scenes/DataMapName.gd" type="Script" id=44]
 [ext_resource path="res://Scenes/PickThingWindow.gd" type="Script" id=45]
 [ext_resource path="res://Scenes/TMapLoader.gd" type="Script" id=46]
-[ext_resource path="res://Scenes/ConfigFilesListWindow.gd" type="Script" id=47]
+[ext_resource path="res://Scenes/LineOverlay.gd" type="Script" id=47]
 [ext_resource path="res://Scenes/Player.gd" type="Script" id=48]
 [ext_resource path="res://Scenes/GenerateTerrain.gd" type="Script" id=49]
 [ext_resource path="res://Scenes/Game3D.gd" type="Script" id=50]
@@ -173,9 +173,6 @@
 [ext_resource path="res://Scenes/FlashingColumns.gd" type="Script" id=182]
 [ext_resource path="res://Scenes/TabColumnset.gd" type="Script" id=183]
 [ext_resource path="res://Scenes/TabSlabset.gd" type="Script" id=184]
-[ext_resource path="res://Scenes/TabRules.gd" type="Script" id=185]
-[ext_resource path="res://Scenes/RulesResearch.gd" type="Script" id=186]
-[ext_resource path="res://Scenes/RulesSacrifices.gd" type="Script" id=187]
 [ext_resource path="res://Scenes/ReadCfg.gd" type="Script" id=188]
 [ext_resource path="res://Scenes/ConfigFileManager.gd" type="Script" id=279]
 [ext_resource path="res://Scenes/ConfirmDecompression.gd" type="Script" id=280]
@@ -7210,112 +7207,80 @@ stretch_mode = 6
 visible = true
 margin_left = -2569.0
 margin_top = 3024.0
-margin_right = -649.0
-margin_bottom = 4104.0
-window_title = "Cfg editor"
+margin_right = -969.0
+margin_bottom = 3924.0
+rect_min_size = Vector2( 800, 400 )
+window_title = "Config files"
 resizable = true
 script = ExtResource( 91 )
 
-[node name="CfgTabs" type="TabContainer" parent="Ui/UiSystem/CfgEditor"]
+[node name="CfgMinimalTimer" type="Timer" parent="Ui/UiSystem/CfgEditor"]
+wait_time = 0.15
+one_shot = true
+
+[node name="MarginContainer" type="MarginContainer" parent="Ui/UiSystem/CfgEditor"]
 anchor_right = 1.0
 anchor_bottom = 1.0
+custom_constants/margin_right = 10
+custom_constants/margin_top = 10
+custom_constants/margin_left = 10
+custom_constants/margin_bottom = 10
 
-[node name="TabRules" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/CfgTabs"]
+[node name="HBoxContainer" type="HBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer"]
+custom_constants/separation = 10
+
+[node name="CfgFileList" type="ItemList" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer"]
+rect_min_size = Vector2( 200, 0 )
+
+[node name="HSplitContainer" type="HSplitContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer"]
+size_flags_horizontal = 3
+
+[node name="CfgFullSide" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer"]
+rect_min_size = Vector2( 200, 0 )
+size_flags_horizontal = 3
+
+[node name="CfgFullLink" type="LinkButton" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
+size_flags_horizontal = 0
+custom_colors/font_color = Color( 1, 1, 1, 0.376471 )
+custom_colors/font_color_hover = Color( 1, 1, 1, 1 )
+underline = 2
+
+[node name="CfgFullText" type="TextEdit" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
+size_flags_vertical = 3
+highlight_current_line = true
+syntax_highlighting = true
+show_line_numbers = true
+caret_blink = true
+
+[node name="CfgFullMarks" type="Control" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgFullText"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-margin_left = 5.0
-margin_top = 36.0
-margin_right = -5.0
-margin_bottom = -5.0
+mouse_filter = 2
+script = ExtResource( 47 )
+
+[node name="CfgMinimalSide" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer"]
+rect_min_size = Vector2( 200, 0 )
 size_flags_horizontal = 3
+
+[node name="CfgMinimalLink" type="LinkButton" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
+size_flags_horizontal = 0
+custom_colors/font_color = Color( 1, 1, 1, 0.376471 )
+custom_colors/font_color_hover = Color( 1, 1, 1, 1 )
+underline = 2
+
+[node name="CfgMinimalText" type="TextEdit" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
 size_flags_vertical = 3
-script = ExtResource( 185 )
+readonly = true
+highlight_current_line = true
+syntax_highlighting = true
+show_line_numbers = true
+caret_blink = true
 
-[node name="RulesSacrifices" type="Node" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules"]
-script = ExtResource( 187 )
-
-[node name="RulesResearch" type="Node" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules"]
-script = ExtResource( 186 )
-
-[node name="MarginContainer" type="MarginContainer" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules"]
-margin_right = 1910.0
-margin_bottom = 1039.0
-size_flags_horizontal = 3
-size_flags_vertical = 3
-custom_constants/margin_right = 5
-custom_constants/margin_top = 5
-custom_constants/margin_left = 5
-custom_constants/margin_bottom = 5
-
-[node name="ScrollContainer" type="ScrollContainer" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules/MarginContainer"]
-margin_left = 5.0
-margin_top = 5.0
-margin_right = 1905.0
-margin_bottom = 1034.0
-size_flags_horizontal = 3
-size_flags_vertical = 3
-
-[node name="VBoxContainer" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules/MarginContainer/ScrollContainer"]
-margin_right = 1900.0
-margin_bottom = 1029.0
-size_flags_horizontal = 3
-size_flags_vertical = 3
-
-[node name="PanelContainer4" type="PanelContainer" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules/MarginContainer/ScrollContainer/VBoxContainer"]
-margin_left = 700.0
-margin_right = 1200.0
-margin_bottom = 39.0
-rect_min_size = Vector2( 500, 0 )
-mouse_filter = 1
-size_flags_horizontal = 4
-
-[node name="CurrentlyOpenRules" type="Label" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules/MarginContainer/ScrollContainer/VBoxContainer/PanelContainer4"]
-margin_left = 9.0
-margin_top = 9.0
-margin_right = 491.0
-margin_bottom = 30.0
-mouse_filter = 1
-size_flags_horizontal = 7
-text = "Filename"
-align = 1
-autowrap = true
-
-[node name="MarginContainer" type="MarginContainer" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules/MarginContainer/ScrollContainer/VBoxContainer"]
-margin_top = 43.0
-margin_right = 1900.0
-margin_bottom = 1029.0
-size_flags_horizontal = 3
-size_flags_vertical = 3
-custom_constants/margin_right = 5
-custom_constants/margin_top = 5
-custom_constants/margin_left = 5
-custom_constants/margin_bottom = 5
-
-[node name="HBoxContainer" type="HBoxContainer" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules/MarginContainer/ScrollContainer/VBoxContainer/MarginContainer"]
-margin_left = 5.0
-margin_top = 5.0
-margin_right = 1895.0
-margin_bottom = 981.0
-size_flags_horizontal = 3
-size_flags_vertical = 3
-
-[node name="PanelCfgComment" type="PanelContainer" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules/MarginContainer"]
-visible = false
-margin_left = 5.0
-margin_top = 5.0
-margin_right = 1905.0
-margin_bottom = 23.0
-mouse_filter = 1
-size_flags_horizontal = 3
-size_flags_vertical = 0
-
-[node name="LabelCfgComment" type="Label" parent="Ui/UiSystem/CfgEditor/CfgTabs/TabRules/MarginContainer/PanelCfgComment"]
-margin_left = 9.0
-margin_top = 9.0
-margin_right = 904.0
-margin_bottom = 30.0
-text = "test"
-autowrap = true
+[node name="CfgMinimalMarks" type="Control" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide/CfgMinimalText"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource( 47 )
 
 [node name="ResizeCurrentMapSize" type="WindowDialog" parent="Ui/UiSystem"]
 visible = true
@@ -7952,275 +7917,6 @@ size_flags_horizontal = 3
 edit_alpha = false
 
 [node name="ViewerAudio" type="AudioStreamPlayer" parent="Ui/UiSystem/AnimationViewer"]
-
-[node name="ConfigFilesListWindow" type="WindowDialog" parent="Ui/UiSystem"]
-visible = true
-margin_left = 2184.0
-margin_top = -1832.0
-margin_right = 3338.0
-margin_bottom = -1217.0
-rect_min_size = Vector2( 281, 296 )
-mouse_filter = 1
-window_title = "Config files"
-resizable = true
-script = ExtResource( 47 )
-
-[node name="MarginContainer" type="MarginContainer" parent="Ui/UiSystem/ConfigFilesListWindow"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 1
-size_flags_horizontal = 3
-size_flags_vertical = 3
-custom_constants/margin_right = 20
-custom_constants/margin_top = 20
-custom_constants/margin_left = 20
-custom_constants/margin_bottom = 20
-
-[node name="VBoxContainer" type="VBoxContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer"]
-visible = false
-margin_left = 20.0
-margin_top = 20.0
-margin_right = 1134.0
-margin_bottom = 595.0
-size_flags_horizontal = 3
-size_flags_vertical = 3
-
-[node name="HSeparator4" type="HSeparator" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-visible = false
-margin_right = 643.0
-margin_bottom = 1.0
-
-[node name="HSeparator7" type="HSeparator" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-margin_right = 197.0
-margin_bottom = 1.0
-
-[node name="ConfigFileListLocal" type="GridContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-margin_top = 5.0
-margin_right = 197.0
-margin_bottom = 5.0
-
-[node name="Spacing2" type="Control" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-margin_top = 9.0
-margin_right = 197.0
-margin_bottom = 29.0
-rect_min_size = Vector2( 20, 20 )
-
-[node name="HSeparator5" type="HSeparator" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-margin_top = 33.0
-margin_right = 197.0
-margin_bottom = 34.0
-
-[node name="HSeparator8" type="HSeparator" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-margin_top = 38.0
-margin_right = 197.0
-margin_bottom = 39.0
-
-[node name="ConfigFileListCampaign" type="GridContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-margin_top = 43.0
-margin_right = 197.0
-margin_bottom = 43.0
-
-[node name="Spacing" type="Control" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-margin_top = 47.0
-margin_right = 197.0
-margin_bottom = 67.0
-rect_min_size = Vector2( 20, 20 )
-
-[node name="HSeparator6" type="HSeparator" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-margin_top = 71.0
-margin_right = 197.0
-margin_bottom = 72.0
-
-[node name="HSeparator9" type="HSeparator" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-margin_top = 76.0
-margin_right = 197.0
-margin_bottom = 77.0
-
-[node name="ConfigFileListFxdata" type="GridContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/VBoxContainer"]
-margin_top = 81.0
-margin_right = 197.0
-margin_bottom = 81.0
-
-[node name="ScrollContainer" type="ScrollContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer"]
-margin_left = 20.0
-margin_top = 20.0
-margin_right = 1134.0
-margin_bottom = 595.0
-size_flags_horizontal = 3
-size_flags_vertical = 3
-
-[node name="HBoxContainer" type="HBoxContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer"]
-margin_right = 1114.0
-margin_bottom = 575.0
-size_flags_horizontal = 3
-size_flags_vertical = 3
-custom_constants/separation = 20
-alignment = 1
-
-[node name="VBoxContainer4" type="VBoxContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer"]
-margin_left = 27.0
-margin_right = 277.0
-margin_bottom = 575.0
-rect_min_size = Vector2( 250, 0 )
-size_flags_vertical = 3
-
-[node name="PanelContainer3" type="PanelContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer4"]
-margin_right = 250.0
-margin_bottom = 39.0
-
-[node name="ConfigLinkData" type="LinkButton" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer4/PanelContainer3"]
-margin_left = 96.0
-margin_top = 9.0
-margin_right = 153.0
-margin_bottom = 30.0
-hint_tooltip = "Open the original game's /data/ folder."
-size_flags_horizontal = 6
-custom_colors/font_color = Color( 1, 1, 1, 1 )
-text = "/data/"
-underline = 1
-
-[node name="PanelContainer4" type="PanelContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer4"]
-margin_top = 43.0
-margin_right = 250.0
-margin_bottom = 575.0
-size_flags_vertical = 3
-
-[node name="VBoxContainerConfigData" type="VBoxContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer4/PanelContainer4"]
-margin_left = 9.0
-margin_top = 9.0
-margin_right = 241.0
-margin_bottom = 523.0
-size_flags_vertical = 3
-
-[node name="Label2" type="Label" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer4/PanelContainer4/VBoxContainerConfigData"]
-margin_right = 232.0
-margin_bottom = 21.0
-custom_colors/font_color = Color( 0.4, 0.4, 0.4, 1 )
-text = "test"
-
-[node name="VBoxContainer" type="VBoxContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer"]
-margin_left = 297.0
-margin_right = 547.0
-margin_bottom = 575.0
-rect_min_size = Vector2( 250, 0 )
-size_flags_vertical = 3
-
-[node name="PanelContainer3" type="PanelContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer"]
-margin_right = 250.0
-margin_bottom = 39.0
-
-[node name="ConfigLinkFxData" type="LinkButton" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer/PanelContainer3"]
-margin_left = 87.0
-margin_top = 9.0
-margin_right = 162.0
-margin_bottom = 30.0
-hint_tooltip = "Open KeeperFX's /fxdata/ folder, which holds its default configs."
-focus_mode = 2
-size_flags_horizontal = 6
-custom_colors/font_color = Color( 1, 1, 1, 1 )
-text = "/fxdata/"
-underline = 1
-
-[node name="PanelContainer4" type="PanelContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer"]
-margin_top = 43.0
-margin_right = 250.0
-margin_bottom = 575.0
-size_flags_vertical = 3
-
-[node name="VBoxContainerConfigFxdata" type="VBoxContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer/PanelContainer4"]
-margin_left = 9.0
-margin_top = 9.0
-margin_right = 241.0
-margin_bottom = 523.0
-size_flags_vertical = 3
-
-[node name="Label2" type="Label" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer/PanelContainer4/VBoxContainerConfigFxdata"]
-margin_right = 232.0
-margin_bottom = 21.0
-custom_colors/font_color = Color( 0.4, 0.4, 0.4, 1 )
-text = "test"
-
-[node name="VBoxContainer2" type="VBoxContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer"]
-margin_left = 567.0
-margin_right = 817.0
-margin_bottom = 575.0
-rect_min_size = Vector2( 250, 0 )
-
-[node name="PanelContainer3" type="PanelContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer2"]
-margin_right = 250.0
-margin_bottom = 39.0
-
-[node name="ConfigLinkCampaign" type="LinkButton" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer2/PanelContainer3"]
-margin_left = 78.0
-margin_top = 9.0
-margin_right = 171.0
-margin_bottom = 30.0
-hint_tooltip = "Open this map's campaign config folder."
-focus_mode = 2
-size_flags_horizontal = 6
-custom_colors/font_color = Color( 1, 1, 1, 1 )
-text = "Campaign"
-underline = 1
-
-[node name="PanelContainer5" type="PanelContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer2"]
-margin_top = 43.0
-margin_right = 250.0
-margin_bottom = 575.0
-size_flags_vertical = 3
-
-[node name="VBoxContainerConfigCampaign" type="VBoxContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer2/PanelContainer5"]
-margin_left = 9.0
-margin_top = 9.0
-margin_right = 241.0
-margin_bottom = 523.0
-size_flags_vertical = 3
-
-[node name="Label2" type="Label" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer2/PanelContainer5/VBoxContainerConfigCampaign"]
-margin_right = 232.0
-margin_bottom = 21.0
-custom_colors/font_color = Color( 0.4, 0.4, 0.4, 1 )
-text = "test"
-
-[node name="VBoxContainer3" type="VBoxContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer"]
-margin_left = 837.0
-margin_right = 1087.0
-margin_bottom = 575.0
-rect_min_size = Vector2( 250, 0 )
-
-[node name="PanelContainer3" type="PanelContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer3"]
-margin_right = 250.0
-margin_bottom = 39.0
-
-[node name="ConfigLinkLocalMap" type="LinkButton" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer3/PanelContainer3"]
-margin_left = 79.0
-margin_top = 9.0
-margin_right = 171.0
-margin_bottom = 30.0
-hint_tooltip = "Open the map's folder. Configs here apply to this map only."
-focus_mode = 2
-size_flags_horizontal = 6
-custom_colors/font_color = Color( 1, 1, 1, 1 )
-text = "Local map"
-underline = 1
-
-[node name="PanelContainer6" type="PanelContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer3"]
-margin_top = 43.0
-margin_right = 250.0
-margin_bottom = 575.0
-size_flags_vertical = 3
-
-[node name="VBoxContainerConfigLocalMap" type="VBoxContainer" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer3/PanelContainer6"]
-margin_left = 9.0
-margin_top = 9.0
-margin_right = 241.0
-margin_bottom = 523.0
-size_flags_vertical = 3
-
-[node name="Label2" type="Label" parent="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer3/PanelContainer6/VBoxContainerConfigLocalMap"]
-margin_right = 232.0
-margin_bottom = 21.0
-custom_colors/font_color = Color( 0.4, 0.4, 0.4, 1 )
-text = "test"
 
 [node name="ChangelogWindow" type="WindowDialog" parent="Ui/UiSystem"]
 visible = true
@@ -9180,11 +8876,6 @@ margin_bottom = 40.0
 [connection signal="item_selected" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/ViewerSoundList" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerSoundList_item_selected"]
 [connection signal="color_changed" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/BackgroundRow/ViewerBackground" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerBackground_color_changed"]
 [connection signal="popup_closed" from="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer/VBoxContainer/BackgroundRow/ViewerBackground" to="Ui/UiSystem/AnimationViewer" method="_on_ViewerBackground_popup_closed"]
-[connection signal="about_to_show" from="Ui/UiSystem/ConfigFilesListWindow" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigFilesListWindow_about_to_show"]
-[connection signal="pressed" from="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer4/PanelContainer3/ConfigLinkData" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigLinkData_pressed"]
-[connection signal="pressed" from="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer/PanelContainer3/ConfigLinkFxData" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigLinkFxData_pressed"]
-[connection signal="pressed" from="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer2/PanelContainer3/ConfigLinkCampaign" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigLinkCampaign_pressed"]
-[connection signal="pressed" from="Ui/UiSystem/ConfigFilesListWindow/MarginContainer/ScrollContainer/HBoxContainer/VBoxContainer3/PanelContainer3/ConfigLinkLocalMap" to="Ui/UiSystem/ConfigFilesListWindow" method="_on_ConfigLinkLocalMap_pressed"]
 [connection signal="about_to_show" from="Ui/UiSystem/ChangelogWindow" to="Ui/UiSystem/ChangelogWindow" method="_on_ChangelogWindow_about_to_show"]
 [connection signal="pressed" from="Ui/UiSystem/ChangelogWindow/MarginContainer/VBoxContainer/CloseButton" to="Ui/UiSystem/ChangelogWindow" method="_on_CloseButton_pressed"]
 [connection signal="visibility_changed" from="Ui/UiSystem/MapCoordinatesWindow" to="Ui/UiSystem/MapCoordinatesWindow" method="_on_MapCoordinatesWindow_visibility_changed"]

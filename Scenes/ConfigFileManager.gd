@@ -15,8 +15,6 @@ var paths_loaded = {}
 
 var current_data = {}
 var default_data = {}
-var loaded_rules_data = {}
-var FXDATA_COMMENTS = {}
 var current_mappack_cfg_filename = ""
 var current_mappack_cfg_path = ""
 var current_mappack_cfg_data = {}
@@ -33,9 +31,7 @@ func clear_paths():
 		LOAD_CFG_CURRENT_MAP: []
 	}
 	current_data = {}
-	FXDATA_COMMENTS = {}
 	default_data = {}
-	loaded_rules_data = {}
 	current_mappack_cfg_filename = ""
 	current_mappack_cfg_path = ""
 	current_mappack_cfg_data = {}
@@ -73,92 +69,6 @@ func copy_current_map_files(source_map_path, target_map_path):
 		paths_loaded[LOAD_CFG_CURRENT_MAP] = updated_map_paths
 		emit_signal("config_file_status_changed")
 	return true
-
-
-func store_default_data():
-	if current_data.has("rules.cfg") and not current_data["rules.cfg"].empty():
-		default_data["rules.cfg"] = current_data["rules.cfg"].duplicate(true)
-
-
-func store_loaded_rules_data():
-	loaded_rules_data = current_data.get("rules.cfg", {}).duplicate(true)
-
-
-func rules_changed_since_load():
-	return not deep_equal(current_data.get("rules.cfg", {}), loaded_rules_data) # != compares Dictionaries by reference in Godot 3
-
-
-func is_item_missing_from_default(section_name: String, key: String) -> bool:
-	return not default_data.get("rules.cfg", {}).get(section_name, {}).has(key)
-
-
-func get_comments_for_key(filename: String, section_name: String, key: String) -> Array:
-	if FXDATA_COMMENTS.has(filename) and FXDATA_COMMENTS[filename].has(section_name) and FXDATA_COMMENTS[filename][section_name].has(key):
-		return FXDATA_COMMENTS[filename][section_name][key]
-	return []
-
-
-func is_item_different(section_name: String, key: String) -> bool:
-	if not default_data.has("rules.cfg") or not default_data["rules.cfg"].has(section_name) or not default_data["rules.cfg"][section_name].has(key):
-		return false
-	
-	if not current_data.has("rules.cfg") or not current_data["rules.cfg"].has(section_name) or not current_data["rules.cfg"][section_name].has(key):
-		return false
-	
-	var current_value = current_data["rules.cfg"][section_name][key]
-	var default_value = default_data["rules.cfg"][section_name][key]
-	return current_value != default_value
-
-
-func is_section_different(section_name: String) -> bool:
-	if not current_data.has("rules.cfg") or not current_data["rules.cfg"].has(section_name):
-		return false
-	
-	var current_section = current_data["rules.cfg"][section_name]
-	
-	# Handle array format (for research/sacrifices)
-	if current_section is Array:
-		# For arrays, we need to compare the entire array structure
-		if not default_data.has("rules.cfg") or not default_data["rules.cfg"].has(section_name):
-			return true
-		
-		var default_section = default_data["rules.cfg"][section_name]
-		if not (default_section is Array):
-			return true
-		
-		if current_section.size() != default_section.size():
-			return true
-		
-		for i in range(current_section.size()):
-			if current_section[i] != default_section[i]:
-				return true
-		
-		return false
-	else:
-		# Handle dictionary format (for other sections)
-		for key in current_section.keys():
-			if is_item_different(section_name, key):
-				return true
-		
-		if default_data.has("rules.cfg") and default_data["rules.cfg"].has(section_name):
-			var default_section = default_data["rules.cfg"][section_name]
-			if default_section is Dictionary:
-				for key in default_section.keys():
-					if not current_section.has(key):
-						return true
-		
-		if section_name == "sacrifices":
-			if not default_data.has("rules.cfg") or not default_data["rules.cfg"].has(section_name):
-				return true
-			if current_section is Dictionary:
-				var current_keys = current_section.keys()
-				var default_section = default_data["rules.cfg"][section_name]
-				if default_section is Dictionary:
-					var default_keys = default_section.keys()
-					if current_keys.size() > default_keys.size():
-						return true
-	
-	return false
 
 
 func notify_file_created(file_path, file_type, config_type = LOAD_CFG_CURRENT_MAP):

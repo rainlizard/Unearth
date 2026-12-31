@@ -313,7 +313,7 @@ func continue_load_openmap(map, show_opened_message = true, reset_camera = true)
 	oGuidelines.update()
 	oMapSettingsWindow.visible = false
 	oSlabsetWindow.visible = false
-	oCfgEditor.visible = false
+	oCfgEditor.start(map)
 	
 	# Update config file paths in oCurrentMap
 	oCurrentMap.update_config_paths(true)

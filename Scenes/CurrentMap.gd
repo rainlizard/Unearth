@@ -45,7 +45,6 @@ var missingMapFileModifiedTimes = {}
 var lastExternalChangeWarningKey = ""
 
 var existing_slabset_file = ""
-var existing_rules_file = ""
 var existing_columnset_file = ""
 var existing_cubes_file = ""
 
@@ -125,7 +124,6 @@ func update_config_paths(refresh_modified_times = false):
 	existing_slabset_file = get_meaningful_file_path("slabset.toml")
 	existing_columnset_file = get_meaningful_file_path("columnset.toml") 
 	existing_cubes_file = get_meaningful_file_path("cubes.cfg")
-	existing_rules_file = get_meaningful_file_path("rules.cfg")
 	if refresh_modified_times:
 		store_config_file_modified_times()
 

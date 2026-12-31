@@ -75,7 +75,7 @@ func _ready():
 func _input(event):
 	if (event is InputEventKey) == false or event.pressed == false or event.echo == true: return
 	if event.scancode != KEY_SPACE or is_visible_in_tree() == false: return
-	if oPropertiesTabs.current_tab != 1 or (get_focus_owner() is LineEdit): return
+	if oPropertiesTabs.current_tab != 1 or get_focus_owner() is LineEdit or get_focus_owner() is TextEdit: return
 	if oMapSettingsWindow.visible == true: return
 	var inputHandled = oPlaceLockedCheckBox.visible
 	if oPlaceLockedCheckBox.visible == true:

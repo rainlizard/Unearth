@@ -1,7 +1,6 @@
 extends Node
 onready var oGame = Nodelist.list["oGame"]
 onready var oMessage = Nodelist.list["oMessage"]
-onready var oConfigFilesListWindow = Nodelist.list["oConfigFilesListWindow"]
 onready var oCustomSlabSystem = Nodelist.list["oCustomSlabSystem"]
 onready var oTextureAnimation = Nodelist.list["oTextureAnimation"]
 onready var oCurrentFormat = Nodelist.list["oCurrentFormat"]
@@ -75,8 +74,6 @@ func start(mapPath, script_path = ""):
 	oPlacingSettings.update_doodads()
 	
 	print('Loaded all .cfg and .toml files: ' + str(OS.get_ticks_msec() - CODETIME_LOADCFG_START) + 'ms')
-	if oConfigFilesListWindow.visible:
-		Utils.popup_centered(oConfigFilesListWindow)
 
 
 func load_cfgs(mapPath, mod_zip_paths, assets):
@@ -129,14 +126,11 @@ func load_cfgs(mapPath, mod_zip_paths, assets):
 						"textureanim.toml": oTextureAnimation.generate_animation_database(actual_filepath)
 						"effects.toml": load_effects_data(actual_filepath)
 				elif ext == "cfg":
-					var result = oReadCfg.read_dkcfg_file(actual_filepath, false)
-					combined_cfg_data = super_merge_dictionaries(combined_cfg_data, result["config"])
+					var cfg = oReadCfg.read_dkcfg_file(actual_filepath)
+					combined_cfg_data = super_merge_dictionaries(combined_cfg_data, cfg)
 					
-					if load_cfg_type == oConfigFileManager.LOAD_CFG_FXDATA:
-						if not result["config"].empty():
-							oConfigFileManager.default_data[file_name_from_list] = result["config"].duplicate(true)
-						if not result["comments"].empty():
-							oConfigFileManager.FXDATA_COMMENTS[file_name_from_list] = result["comments"]
+					if load_cfg_type == oConfigFileManager.LOAD_CFG_FXDATA and not cfg.empty():
+						oConfigFileManager.default_data[file_name_from_list] = cfg.duplicate(true)
 		# Load it
 		if combined_cfg_data.empty() == false:
 			match file_name_from_list:
@@ -147,11 +141,9 @@ func load_cfgs(mapPath, mod_zip_paths, assets):
 					load_terrain_data(combined_cfg_data)
 					load_room_data_from_terrain(combined_cfg_data)
 				"cubes.cfg": Cube.read_cubes_cfg(combined_cfg_data)
-				"rules.cfg": load_rules_data(combined_cfg_data)
 				"magic.cfg": load_magic_data(combined_cfg_data)
 	Slabset.store_loaded_data()
 	Columnset.store_loaded_data()
-	oConfigFileManager.store_loaded_rules_data()
 	return campaign_cfg
 
 func super_merge_dictionaries(dict1:Dictionary, dict2:Dictionary):
@@ -411,7 +403,7 @@ func discover_creatures(mapPath, common):
 			var species = file.substr(source[1].length()).get_basename().to_upper()
 			if not ("_" + species).is_valid_identifier() or species.length() >= 64 or species == "NOCREATURE":
 				continue
-			if Things.find_subtype_by_name(Things.TYPE.CREATURE, species) != null or not oReadCfg.read_dkcfg_file(path, false).config.has("attributes"):
+			if Things.find_subtype_by_name(Things.TYPE.CREATURE, species) != null or not oReadCfg.read_dkcfg_file(path).has("attributes"):
 				continue
 			if not discovered.has(species) and Things.DATA_CREATURE.size() + discovered.size() <= Things.MAX_CREATURES:
 				discovered[species] = path
@@ -557,7 +549,7 @@ func load_creature_stats_dir(data, dir, paths = {}):
 
 func load_creature_stats_file(data, file, path, paths = {}):
 	file = file.to_lower()
-	var cfg_data = oReadCfg.read_dkcfg_file(path, false)["config"]
+	var cfg_data = oReadCfg.read_dkcfg_file(path)
 	if cfg_data.empty() == false and (get_creature_subtype(file) != null or cfg_data.has("attributes")):
 		data[file] = super_merge_dictionaries(data.get(file, {}), cfg_data)
 		paths[file] = path # Last loaded file has the highest priority
@@ -638,7 +630,7 @@ func get_campaign_boss_file(mapDir, cache = null):
 		return cache[mapRootDir].get(mapDir, missing)
 	var campaigns = {}
 	for campaignPath in Utils.get_filetype_in_directory(mapRootDir, "cfg"):
-		var cfgDictionary = oReadCfg.read_dkcfg_file(campaignPath, false)["config"]
+		var cfgDictionary = oReadCfg.read_dkcfg_file(campaignPath)
 		var levelsLocation = cfgDictionary.get("common", {}).get("LEVELS_LOCATION", "")
 		if levelsLocation == "":
 			continue
@@ -672,9 +664,6 @@ func load_effects_data(file_path):
 			
 			Things.DATA_EFFECTGEN[id] = [effectName, effectName, "EFFECTGEN"]
 
-
-func load_rules_data(cfg):
-	oConfigFileManager.current_data["rules.cfg"] = cfg
 
 func load_magic_data(cfg):
 	oConfigFileManager.current_data["magic.cfg"] = cfg

@@ -37,7 +37,6 @@ onready var oInstanceListWindow = Nodelist.list["oInstanceListWindow"]
 onready var oUndoStates = Nodelist.list["oUndoStates"]
 onready var oSortCreatureStats = Nodelist.list["oSortCreatureStats"]
 onready var oAnimationViewer = Nodelist.list["oAnimationViewer"]
-onready var oConfigFilesListWindow = Nodelist.list["oConfigFilesListWindow"]
 onready var oChangelogWindow = Nodelist.list["oChangelogWindow"]
 onready var oCfgEditor = Nodelist.list["oCfgEditor"]
 onready var oMapBackups = Nodelist.list["oMapBackups"]
@@ -58,9 +57,8 @@ const MENU_TOOLTIPS = {
 	"Image to map": "Build the map from an image by giving each colour a slab.",
 	"Export preview": "Save a rendered picture of the map as a .png.",
 	"Update all slabs": "Place every slab again to rebuild its look, objects or data. You choose what to reset.",
-	"Rules": "Edit the map's rules.cfg: gameplay values, research order and sacrifices.",
 	"Slabset": "Edit how slabs look: slabset, columns, cubes and textures.",
-	"Config files": "List the config files that apply to this map, from the game, campaign and map folders.",
+	"Config files": "Edit the map's .cfg files.",
 	"Open DKScript file": "Open the map's .txt script in your default text editor, or create one.",
 	"Open Lua file": "Open the map's .lua script in your default text editor, or create one.",
 	"Open log": "Open KEEPERFX.LOG from the game folder.",
@@ -79,7 +77,7 @@ func _ready():
 	# Item IDs count up in display order, separators ("") are skipped
 	add_menu_items(oMenuButtonFile, "_on_FileSubmenu_Pressed", ["New map", "Open map", "Browse maps", "Open recent", "", "Save map", "Save map as", "Reload map", "Backups", "", "Image to map", "Export preview", "", "Preferences", "", "Exit"])
 	add_menu_items(oMenuButtonEdit, "_on_EditSubmenu_Pressed", ["Undo", "", "Update all slabs", "Resize map"])
-	add_menu_items(oMenuButtonMap, "_on_MapSubmenu_Pressed", ["Map properties", "", "Rules", "Slabset", "Config files", "", "Open map folder"])
+	add_menu_items(oMenuButtonMap, "_on_MapSubmenu_Pressed", ["Map properties", "", "Slabset", "Config files", "", "Open map folder"])
 	add_menu_items(oMenuButtonScript, "_on_ScriptSubmenu_Pressed", ["DKScript editor", "", "Open DKScript file", "Open Lua file", "Open log", "", "Script command reference"])
 	add_menu_items(oMenuButtonView, "_on_ViewSubmenu_Pressed", ["3D: 1st person", "", "Instance list", "Grid data", "Creature stats", "Animation viewer"])
 	add_menu_items(oMenuButtonHelp, "_on_HelpSubmenu_Pressed", ["Controls", "", "Creating a new campaign", "File format reference", "Workshop", "", "Changelog", "Report bugs & submit suggestions", "About"])
@@ -248,10 +246,9 @@ func _on_MapSubmenu_Pressed(pressedID):
 				oMessage.quick("No currently opened map.")
 			else:
 				Utils.popup_centered(oMapSettingsWindow)
-		1: Utils.popup_centered(oCfgEditor) # Rules
-		2: oSlabsetWindow.popup_on_right_side() # Slabset
-		3: Utils.popup_centered(oConfigFilesListWindow) # Config files
-		4: open_externally(oCurrentMap.path.get_base_dir(), "No map path detected. Try saving first.") # Open map folder
+		1: oSlabsetWindow.popup_on_right_side() # Slabset
+		2: Utils.popup_centered(oCfgEditor) # Config files
+		3: open_externally(oCurrentMap.path.get_base_dir(), "No map path detected. Try saving first.") # Open map folder
 
 func _on_ScriptSubmenu_Pressed(pressedID):
 	match pressedID:

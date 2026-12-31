@@ -9,6 +9,7 @@ var oDataScript = Nodelist.list["oDataScript"]
 var oDataLua = Nodelist.list["oDataLua"]
 var oReadCfg = Nodelist.list["oReadCfg"]
 var oConfigFileManager = Nodelist.list["oConfigFileManager"]
+var oCfgEditor = Nodelist.list["oCfgEditor"]
 var oScriptGenerator = Nodelist.list["oScriptGenerator"]
 
 var available = {} # {species: cfg path}, only those which the game and the map pack don't have
@@ -28,7 +29,7 @@ func find():
 			var species = path.get_file().get_basename().to_upper()
 			if found.has(species) or species.is_valid_identifier() == false or species.length() >= 64 or species == "NOCREATURE":
 				continue
-			if oReadCfg.read_dkcfg_file(path, false).config.has("attributes"):
+			if oReadCfg.read_dkcfg_file(path).has("attributes"):
 				found[species] = path
 	return found
 
@@ -118,7 +119,7 @@ func is_unedited(map_path, species, source):
 func is_referenced(species):
 	var regex = RegEx.new()
 	regex.compile("(?i)\\b" + species + "\\b")
-	for text in [oDataScript.data, oDataLua.data, str(oConfigFileManager.current_data.get("rules.cfg", {}))]:
+	for text in [oDataScript.data, oDataLua.data, oCfgEditor.get_text("rules.cfg")]:
 		if regex.search(text) != null:
 			return true
 	return false
