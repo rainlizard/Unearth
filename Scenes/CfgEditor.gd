@@ -254,9 +254,12 @@ func refresh():
 		oCfgFileList.remove_item(names.size())
 	for index in names.size():
 		var fileName = names[index]
+		var label = fileName.get_basename().capitalize().replace(" ", "_") if fileName != "" else " "
 		if index == oCfgFileList.get_item_count():
-			oCfgFileList.add_item(fileName)
-		oCfgFileList.set_item_text(index, fileName if fileName != "" else " ") # Empty strings collapse to zero text height
+			oCfgFileList.add_item(label)
+		else:
+			oCfgFileList.set_item_text(index, label)
+		oCfgFileList.set_item_metadata(index, fileName)
 		oCfgFileList.set_item_selectable(index, fileName != "")
 		if fileName == "":
 			oCfgFileList.set_item_tooltip(index, "")
@@ -278,7 +281,7 @@ func refresh():
 
 
 func update_list_color(index):
-	var fileName = oCfgFileList.get_item_text(index)
+	var fileName = oCfgFileList.get_item_metadata(index)
 	oCfgFileList.set_item_custom_fg_color(index, COLOR_MODIFIED if edits.has(fileName) or is_overridden(files[fileName]) else COLOR_NORMAL)
 
 
@@ -383,7 +386,7 @@ func _on_CfgFileList_gui_input(event):
 
 func _on_CfgFileList_item_selected(index):
 	if oCfgFileList.is_item_selectable(index):
-		show_file(oCfgFileList.get_item_text(index))
+		show_file(oCfgFileList.get_item_metadata(index))
 
 
 func update_actions():
