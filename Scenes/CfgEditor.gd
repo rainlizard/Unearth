@@ -201,7 +201,7 @@ func refresh():
 		var fileName = names[index]
 		if index == oCfgFileList.get_item_count():
 			oCfgFileList.add_item(fileName)
-		oCfgFileList.set_item_text(index, fileName)
+		oCfgFileList.set_item_text(index, fileName if fileName != "" else " ") # Empty strings collapse to zero text height
 		oCfgFileList.set_item_selectable(index, fileName != "")
 		if fileName == "":
 			oCfgFileList.set_item_tooltip(index, "")
