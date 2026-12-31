@@ -7282,13 +7282,21 @@ margin_right = 699.0
 margin_bottom = 27.0
 alignment = 2
 
-[node name="CfgEditLabel" type="Label" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
-margin_top = 3.0
+[node name="CfgHelpButton" type="TextureButton" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
+margin_right = 27.0
+margin_bottom = 27.0
+rect_min_size = Vector2( 27, 27 )
+texture_normal = ExtResource( 156 )
+texture_pressed = ExtResource( 66 )
+texture_hover = ExtResource( 128 )
+expand = true
+stretch_mode = 4
+
+[node name="CfgActionsSpacer" type="Control" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
+margin_left = 31.0
 margin_right = 567.0
-margin_bottom = 24.0
+margin_bottom = 27.0
 size_flags_horizontal = 3
-custom_colors/font_color = Color( 1, 1, 1, 0.376471 )
-text = "(Edit freely)"
 
 [node name="CfgResetList" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
 margin_left = 571.0

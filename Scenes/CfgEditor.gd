@@ -3,6 +3,7 @@ extends WindowDialog
 
 onready var oGame = Nodelist.list["oGame"]
 onready var oMenu = Nodelist.list["oMenu"]
+onready var oMessage = Nodelist.list["oMessage"]
 onready var oEditor = Nodelist.list["oEditor"]
 onready var oCurrentMap = Nodelist.list["oCurrentMap"]
 onready var oScriptTextEdit = Nodelist.list["oScriptTextEdit"]
@@ -42,6 +43,7 @@ func _ready():
 	oCfgFullText.connect("text_changed", self, "_on_CfgFullText_text_changed")
 	oCfgFullText.connect("cursor_changed", self, "update_actions")
 	oCfgResetList.connect("pressed", self, "reset_section")
+	Nodelist.list["oCfgHelpButton"].connect("pressed", self, "_on_CfgHelpButton_pressed")
 	oCfgMinimalText.connect("gui_input", self, "_on_CfgMinimalText_gui_input")
 	oCfgMinimalText.connect("text_changed", self, "_on_CfgMinimalText_text_changed")
 	oCfgMinimalText.connect("focus_entered", self, "_on_CfgMinimalText_focus_entered")
@@ -393,6 +395,14 @@ func format_file_label(path):
 	if path == "":
 		return "(Your file)"
 	return "/%s/%s" % [path.get_base_dir().get_file(), path.get_file()]
+
+
+func _on_CfgHelpButton_pressed():
+	var help = "Edit the full configuration on the right. Unearth compares your changes with the settings inherited from the game and campaign."
+	help += "\n\nThe left pane shows what will be written when you save the map. You can edit it directly or click a setting to find it on the right."
+	help += "\n\nUse the arrow beside a changed setting to restore its default value. Where available, Reset section restores the entire section."
+	help += "\n\nCheck the path above the left pane. If the map has no file of its own and a campaign file exists, saving updates that campaign file for all maps that use it."
+	oMessage.big("Configuration editor help", help)
 
 
 func _on_link_pressed():
