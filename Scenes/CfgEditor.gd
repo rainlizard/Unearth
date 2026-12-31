@@ -130,6 +130,12 @@ func reset_section():
 	reset_line(oCfgFullText.cursor_get_line(), true)
 
 
+func _notification(what):
+	if what == NOTIFICATION_WM_FOCUS_IN and visible:
+		if files.has(currentFile) and not edits.has(currentFile):
+			show_file(currentFile)
+
+
 func start(mapPath): # A map was opened
 	edits.clear()
 	oCfgMinimalTimer.stop()
