@@ -41,6 +41,13 @@ func save_map(filePath):
 		queueExit = false
 		return false
 
+	# The .toml files can't be merged, so neither window's changes are discarded silently
+	for conflict in [["slabset.toml", Slabset], ["columnset.toml", Columnset]]:
+		if oCfgEditor.edits.has(conflict[0]) and conflict[1].has_changes_since_load():
+			oMessage.big("Error", "Saving cancelled because " + conflict[0] + " was edited in both the Config and Slabset windows. Undo the changes in one of them first.")
+			queueExit = false
+			return false
+
 	if oMapBackups.backup_existing_map_files(filePath) == false:
 		oMessage.big("Error", "Saving cancelled because the existing map files could not be backed up. Try moving Unearth to a writable directory.")
 		queueExit = false
