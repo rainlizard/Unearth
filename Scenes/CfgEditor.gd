@@ -284,9 +284,9 @@ func show_file(fileName):
 	for name in CfgText.LIST_SECTIONS:
 		if defaults.sections.has(name):
 			lists.append("[" + name + "]")
-	editHint = "Edit values after ="
+	editHint = ""
 	if not lists.empty():
-		editHint += "    Add or remove lines in " + " and ".join(lists)
+		editHint = "Add or remove lines in " + " and ".join(lists)
 	if isAnotherFile or oCfgFullText.text != text:
 		var line = 0 if isAnotherFile else oCfgFullText.cursor_get_line()
 		var scroll = 0 if isAnotherFile else oCfgFullText.scroll_vertical
