@@ -7227,30 +7227,52 @@ custom_constants/margin_left = 10
 custom_constants/margin_bottom = 10
 
 [node name="HBoxContainer" type="HBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer"]
+margin_left = 10.0
+margin_top = 10.0
+margin_right = 1590.0
+margin_bottom = 890.0
 custom_constants/separation = 10
 
 [node name="CfgFileList" type="ItemList" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer"]
+margin_right = 160.0
+margin_bottom = 880.0
 rect_min_size = Vector2( 160, 0 )
 
 [node name="HSplitContainer" type="HSplitContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer"]
+margin_left = 170.0
+margin_right = 1580.0
+margin_bottom = 880.0
 size_flags_horizontal = 3
 
 [node name="CfgFullSide" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer"]
+margin_right = 699.0
+margin_bottom = 880.0
 rect_min_size = Vector2( 200, 0 )
 size_flags_horizontal = 3
 
 [node name="CfgActions" type="HBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
+margin_right = 699.0
+margin_bottom = 27.0
 
 [node name="CfgFullLink" type="Label" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
+margin_top = 3.0
+margin_right = 567.0
+margin_bottom = 24.0
 mouse_filter = 1
 size_flags_horizontal = 3
-clip_text = true
 custom_colors/font_color = Color( 1, 1, 1, 1 )
+clip_text = true
 
 [node name="CfgResetList" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
+margin_left = 571.0
+margin_right = 699.0
+margin_bottom = 27.0
 text = "Reset section"
 
 [node name="CfgFullText" type="TextEdit" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
+margin_top = 31.0
+margin_right = 699.0
+margin_bottom = 880.0
 size_flags_vertical = 3
 highlight_current_line = true
 syntax_highlighting = true
@@ -7264,16 +7286,23 @@ mouse_filter = 2
 script = ExtResource( 47 )
 
 [node name="CfgMinimalSide" type="VBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer"]
+margin_left = 711.0
+margin_right = 1410.0
+margin_bottom = 880.0
 rect_min_size = Vector2( 200, 0 )
 size_flags_horizontal = 3
 
 [node name="CfgMinimalLink" type="LinkButton" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
+margin_bottom = 21.0
 size_flags_horizontal = 0
 custom_colors/font_color = Color( 1, 1, 1, 0.376471 )
 custom_colors/font_color_hover = Color( 1, 1, 1, 1 )
 underline = 2
 
 [node name="CfgMinimalText" type="TextEdit" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgMinimalSide"]
+margin_top = 25.0
+margin_right = 699.0
+margin_bottom = 880.0
 size_flags_vertical = 3
 readonly = true
 syntax_highlighting = true
