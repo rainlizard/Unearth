@@ -254,7 +254,7 @@ func refresh():
 		oCfgFileList.remove_item(names.size())
 	for index in names.size():
 		var fileName = names[index]
-		var label = fileName.get_basename().capitalize().replace(" ", "_") if fileName != "" else " "
+		var label = fileName.get_basename().capitalize() if fileName != "" else " "
 		if index == oCfgFileList.get_item_count():
 			oCfgFileList.add_item(label)
 		else:
