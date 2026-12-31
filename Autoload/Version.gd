@@ -1,4 +1,4 @@
-extends Node
+﻿extends Node
 
 var major_minor = "0.76"
 var patch = "0000"
@@ -9,6 +9,15 @@ func _init():
 	full = major_minor + "." + patch
 
 const changelog = """
+0.76.1151 - 1/1/2027
+- The new Config editor replaces the Rules and Config Files windows and lets you edit .cfg and .toml files for your map or its campaign
+- Added an Animation viewer with sound previews
+- Creatures in the /assets/ and /mods/ folders can now be placed from the Thing window (KFX format). Saving copies their files next to your map
+- Unearth recognizes creatures, objects, traps and rooms declared in DKScript
+- Added a win condition checkbox to the DKScript editor
+- Image to map now supports custom slabs
+- Browse maps now reads map names from campaign configs
+- Fixed Save As on Windows sometimes showing the wrong message about whether a map is playable from the chosen folder
 0.75.1086 - 22/11/2026
 - Support for campaign levels in nested subfolders
 - New Map window: Simplified some of the UI and set Impenetrable rock as the default border
