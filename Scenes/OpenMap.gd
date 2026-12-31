@@ -249,6 +249,7 @@ func should_read_file(fileType):
 func continue_load(map):
 	# initialize_editor_components
 	oPickThingWindow.initialize_thing_grid_items()
+	oCfgLoader.asset_creatures.update()
 	oEditor.update_boundaries()
 	oScriptEditor.initialize_for_new_map()
 	oOverheadOwnership.start()

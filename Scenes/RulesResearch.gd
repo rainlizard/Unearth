@@ -150,11 +150,7 @@ func get_research_kind_items(type_name: String) -> Array:
 						items.append(room_data["Name"])
 			return items
 		"CREATURE":
-			var items = []
-			for item in Things.DATA_CREATURE:
-				if item != 0:
-					items.append(Things.DATA_CREATURE[item][Things.NAME_ID])
-			return items
+			return Things.get_usable_creature_names()
 		_:
 			return []
 

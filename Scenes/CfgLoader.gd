@@ -21,6 +21,7 @@ onready var oPlacingSettings = Nodelist.list["oPlacingSettings"]
 
 var file_exists_checker = File.new()
 var loaded_declarations = []
+onready var asset_creatures = preload("res://Class/AssetCreatures.gd").new()
 
 func start(mapPath, script_path = ""):
 	var CODETIME_LOADCFG_START = OS.get_ticks_msec()
@@ -46,7 +47,10 @@ func start(mapPath, script_path = ""):
 		if dir_checker.dir_exists(mods_dir):
 			mod_zip_paths = Utils.get_filetype_in_directory(mods_dir, "zip", true)
 			mod_zip_paths.sort()
-	var campaign_cfg = load_cfgs(mapPath, mod_zip_paths)
+	var assets = {}
+	if oCurrentFormat.selected == Constants.KfxFormat:
+		assets = asset_creatures.find()
+	var campaign_cfg = load_cfgs(mapPath, mod_zip_paths, assets)
 	loaded_declarations = []
 	var discovered = {}
 	var script_file = File.new()
@@ -56,6 +60,7 @@ func start(mapPath, script_path = ""):
 			loaded_declarations = BasicScriptPatcher.new().parse(script_file.get_as_text()).declarations
 			script_file.close()
 	var copies = load_type_declarations(loaded_declarations, discovered)
+	register_asset_creatures(mapPath, assets, discovered)
 	load_creature_stats_data(mapPath, campaign_cfg, mod_zip_paths, discovered)
 	for target_name in copies:
 		var target = Things.find_subtype_by_name(Things.TYPE.CREATURE, target_name)
@@ -74,7 +79,7 @@ func start(mapPath, script_path = ""):
 		Utils.popup_centered(oConfigFilesListWindow)
 
 
-func load_cfgs(mapPath, mod_zip_paths):
+func load_cfgs(mapPath, mod_zip_paths, assets):
 	# Load configuration for KeeperFX format
 	# Processes .cfg and .toml files from multiple directories
 	oConfigFileManager.clear_paths()
@@ -82,6 +87,10 @@ func load_cfgs(mapPath, mod_zip_paths):
 	var campaign_cfg = load_campaign_boss_file(mapPath)
 	var config_dirs = get_config_directories(mapPath, campaign_cfg)
 	var sprite_zip_paths = []
+	for species in assets: # These come first, so every other zip has priority over them
+		var asset_zip = asset_creatures.get_zip(assets[species])
+		if asset_zip != "" and mod_zip_paths.has(asset_zip) == false:
+			sprite_zip_paths.append(asset_zip)
 	var campaign_zip_dir = config_dirs[oConfigFileManager.LOAD_CFG_CAMPAIGN] if campaign_cfg.get("common", {}).get("CONFIGS_LOCATION", "") != "" else ""
 	for zip_dir in [config_dirs[oConfigFileManager.LOAD_CFG_FXDATA], campaign_zip_dir]:
 		add_sprite_zip_paths(sprite_zip_paths, zip_dir)
@@ -406,6 +415,20 @@ func discover_creatures(mapPath, common):
 				discovered[species] = path
 	return discovered
 
+# Asset creatures get the last IDs. KeeperFX doesn't know them until they're imported, but .tngfx files store creatures by name.
+func register_asset_creatures(mapPath, assets, discovered):
+	var available = {}
+	for species in assets:
+		if Things.find_subtype_by_name(Things.TYPE.CREATURE, species) == null:
+			if Things.DATA_CREATURE.size() > Things.MAX_CREATURES:
+				continue
+			register_creature(species)
+			discovered[species] = assets[species]
+		elif mapPath == "" or discovered.get(species, "").get_basename().to_lower() != (mapPath.get_basename() + "." + species).to_lower():
+			continue # The game or map pack already has it
+		available[species] = assets[species]
+	asset_creatures.start(mapPath, available)
+
 func register_creature(species):
 	Things.DATA_CREATURE[next_type_id(Things.DATA_CREATURE)] = [species, get_sprite(species, -1), "CREATURE"]
 
@@ -462,7 +485,7 @@ func load_creature_stats_data(mapPath, campaign_cfg, mod_zip_paths, discovered):
 			var file = path.get_file()
 			if file.to_lower().begins_with(lower_map_file_prefix):
 				load_creature_stats_file(data, file.substr(map_file_prefix.length()), path, paths)
-	for species in discovered: # Creatures that only exist in a mod
+	for species in discovered: # Creatures that only exist in a mod or an assets folder
 		var file = species.to_lower() + ".cfg"
 		if not data.has(file):
 			load_creature_stats_file(data, file, discovered[species], paths)

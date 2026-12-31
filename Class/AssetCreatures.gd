@@ -1,0 +1,156 @@
+extends Reference
+# Creatures in the "assets" folders of KeeperFX and Unearth, and in KeeperFX's "mods" folder, can be placed on any map.
+# Saving copies the files of the placed ones next to the map, and removes them again once the last one was deleted.
+
+var oGame = Nodelist.list["oGame"]
+var oCurrentMap = Nodelist.list["oCurrentMap"]
+var oMessage = Nodelist.list["oMessage"]
+var oDataScript = Nodelist.list["oDataScript"]
+var oDataLua = Nodelist.list["oDataLua"]
+var oReadCfg = Nodelist.list["oReadCfg"]
+var oConfigFileManager = Nodelist.list["oConfigFileManager"]
+var oScriptGenerator = Nodelist.list["oScriptGenerator"]
+
+var available = {} # {species: cfg path}, only those which the game and the map pack don't have
+var placed = {}
+var imported = {} # {species: bool}, false once the last one was deleted
+var is_new_map = true
+var update_queued = false
+
+func find():
+	var found = {}
+	for folder in [oGame.GAME_DIRECTORY.plus_file("assets"), Settings.unearth_path.plus_file("assets"), oGame.GAME_DIRECTORY.plus_file("mods")]:
+		if Directory.new().dir_exists(folder) == false:
+			continue
+		var paths = Utils.get_filetype_in_directory(folder, "cfg", true)
+		paths.sort()
+		for path in paths:
+			var species = path.get_file().get_basename().to_upper()
+			if found.has(species) or species.is_valid_identifier() == false or species.length() >= 64 or species == "NOCREATURE":
+				continue
+			if oReadCfg.read_dkcfg_file(path, false).config.has("attributes"):
+				found[species] = path
+	return found
+
+func get_zip(cfg_path):
+	var folder = cfg_path.get_base_dir()
+	var name = cfg_path.get_file().get_basename()
+	var zip = Utils.case_insensitive_file(folder, name, "zip")
+	var fxdata = folder.get_base_dir().plus_file("fxdata") # Where mods keep the graphics of their "creatrs" folder
+	if zip == "" and folder.get_file().to_lower() == "creatrs" and Directory.new().dir_exists(fxdata):
+		zip = Utils.case_insensitive_file(fxdata, name, "zip")
+		var mod_zips = Utils.get_filetype_in_directory(fxdata, "zip")
+		if zip == "" and mod_zips.size() == 1:
+			zip = mod_zips[0]
+	return zip
+
+func get_map_file(map_path, species, extension):
+	return Utils.case_insensitive_file(map_path.get_base_dir(), map_path.get_file().get_basename() + "." + species, extension)
+
+func start(map_path, new_available):
+	available = new_available
+	placed = {}
+	imported = {}
+	is_new_map = true
+	for species in available:
+		if map_path != "" and get_map_file(map_path, species, "cfg") != "":
+			imported[species] = true
+
+func queue_update():
+	if update_queued == false and available.empty() == false:
+		update_queued = true
+		call_deferred("update")
+
+# Compares the creatures on the map with those of the previous update, so this also covers undo.
+func update():
+	update_queued = false
+	var previously_placed = placed
+	placed = {}
+	for id in Nodelist.list["oInstances"].get_tree().get_nodes_in_group("Creature"):
+		var species = Things.fetch_id_string(Things.TYPE.CREATURE, id.subtype).to_upper()
+		if available.has(species):
+			placed[species] = true
+	var messages = []
+	for species in available:
+		if placed.has(species) and imported.get(species, false) == false:
+			imported[species] = true
+			messages.append(get_message(species))
+		elif previously_placed.has(species) and placed.has(species) == false and is_removable(oCurrentMap.path, species):
+			imported[species] = false
+			messages.append(get_message(species))
+	Things.unimported_creatures = []
+	for species in available:
+		if imported.get(species, false) == false:
+			Things.unimported_creatures.append(species)
+	if messages.empty() == false and is_new_map == false:
+		for message in messages:
+			oMessage.quick(message)
+		oScriptGenerator.update_options_based_on_mapformat()
+	is_new_map = false
+
+func get_target_path(map_path, species, extension):
+	var prefix = "" if map_path == "" else map_path.get_basename() + "."
+	return prefix + species.to_lower() + "." + extension
+
+# The files only change when the map is saved
+func get_message(species):
+	var on_disk = oCurrentMap.path != "" and get_map_file(oCurrentMap.path, species, "cfg") != ""
+	var change = "remove " if on_disk else "add "
+	if imported[species] == on_disk: # Back to how it was last saved
+		change = "no longer " + change
+	return "Saving will " + change + get_file_names(species, on_disk)
+
+func get_file_names(species, removing):
+	var names = get_target_path(oCurrentMap.path, species, "cfg").get_file()
+	var zip = get_zip(available[species])
+	if zip != "" and (removing == false or is_unedited(oCurrentMap.path, species, zip)):
+		names += " and " + get_target_path(oCurrentMap.path, species, "zip").get_file()
+	return names
+
+# Never delete a creature that was edited or that the script or rules use
+func is_removable(map_path, species):
+	return is_referenced(species) == false and is_unedited(map_path, species, available[species])
+
+func is_unedited(map_path, species, source):
+	var map_file = "" if map_path == "" else get_map_file(map_path, species, source.get_extension())
+	return map_file == "" or File.new().get_md5(map_file) == File.new().get_md5(source)
+
+func is_referenced(species):
+	var regex = RegEx.new()
+	regex.compile("(?i)\\b" + species + "\\b")
+	for text in [oDataScript.data, oDataLua.data, str(oConfigFileManager.current_data.get("rules.cfg", {}))]:
+		if regex.search(text) != null:
+			return true
+	return false
+
+func save(map_path):
+	if update_queued:
+		update()
+	for species in imported:
+		var cfg = available[species]
+		var map_cfg = get_map_file(map_path, species, "cfg")
+		if imported[species] and map_cfg == "":
+			for source in [get_zip(cfg), cfg]: # The cfg is last, because it marks the creature as imported
+				if source != "" and copy_to_map(source, map_path, species) == false:
+					return false
+		elif imported[species] == false and map_cfg != "" and is_removable(map_path, species):
+			remove_from_map(map_cfg)
+			var zip = get_zip(cfg)
+			var map_zip = get_map_file(map_path, species, "zip")
+			if zip != "" and map_zip != "" and is_unedited(map_path, species, zip):
+				remove_from_map(map_zip)
+	return true
+
+func copy_to_map(source, map_path, species):
+	var extension = source.get_extension().to_lower()
+	if get_map_file(map_path, species, extension) != "":
+		return true
+	var target = get_target_path(map_path, species, extension)
+	if Directory.new().copy(source, target) != OK:
+		return false
+	oConfigFileManager.notify_file_created(target, target.get_file())
+	return true
+
+func remove_from_map(path):
+	if Directory.new().remove(path) == OK:
+		oConfigFileManager.notify_file_deleted(path, path.get_file())

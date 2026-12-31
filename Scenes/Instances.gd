@@ -15,6 +15,7 @@ onready var oPlaceThingsAnywhere = Nodelist.list["oPlaceThingsAnywhere"]
 onready var oOnlyOwnership = Nodelist.list["oOnlyOwnership"]
 onready var oDataOwnership = Nodelist.list["oDataOwnership"]
 onready var oCurrentFormat = Nodelist.list["oCurrentFormat"]
+onready var oCfgLoader = Nodelist.list["oCfgLoader"]
 
 
 var thingScn = preload("res://Scenes/ThingInstance.tscn")
@@ -30,6 +31,11 @@ func _ready():
 func add_instance(id):
 	all_instances.append(id)
 	add_child(id)
+	update_imported_creatures(id)
+
+func update_imported_creatures(id):
+	if id.thingType == Things.TYPE.CREATURE and bulk_loading == false:
+		oCfgLoader.asset_creatures.queue_update()
 
 func place_new_light(newThingType, newSubtype, newPosition, newOwnership, newAttached = false):
 	var id = lightScn.instance()
@@ -537,6 +543,7 @@ func kill_instance(id): # Multi-thread safe
 		id.remove_from_group(group)
 	all_instances.erase(id)
 	instances_to_erase.append(id)
+	update_imported_creatures(id)
 
 
 func manage_things_on_slab(xSlab, ySlab, slabID, ownership, options = {}):

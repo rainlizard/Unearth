@@ -153,11 +153,7 @@ func parse_sacrifice_string(value) -> Dictionary:
 func get_sacrifice_reward_items(type_name: String) -> Array:
 	match type_name:
 		"MkCreature", "MkGoodHero":
-			var items = []
-			for item in Things.DATA_CREATURE:
-				if item != 0:
-					items.append(Things.DATA_CREATURE[item][Things.NAME_ID])
-			return items
+			return Things.get_usable_creature_names()
 		"NegSpellAll", "PosSpellAll":
 			return ["SPELL_DISEASE", "SPELL_CHICKEN", "SPELL_SPEED", "SPELL_INVISIBILITY", "SPELL_HEAL", "SPELL_REBOUND", "SPELL_ARMOUR", "SPELL_FLIGHT", "SPELL_FREEZE", "SPELL_SLOW"]
 		"NegUniqFunc", "PosUniqFunc":
@@ -167,11 +163,7 @@ func get_sacrifice_reward_items(type_name: String) -> Array:
 
 
 func get_ingredient_items() -> Array:
-	var items = ["(Remove)"]
-	for item in Things.DATA_CREATURE:
-		if item != 0:
-			items.append(Things.DATA_CREATURE[item][Things.NAME_ID])
-	return items
+	return ["(Remove)"] + Things.get_usable_creature_names()
 
 
 func update_sacrifice_value(section_name: String, array_index: int, sacrifice_data: Dictionary):

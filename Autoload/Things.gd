@@ -234,6 +234,15 @@ func convert_relative_256_to_float(datnum):
 	return datnum / 256.0 # Scale it to floating-point
 
 
+var unimported_creatures = [] # Placeable, but KeeperFX doesn't know them until they're placed and saved
+
+func get_usable_creature_names():
+	var names = []
+	for subtype in DATA_CREATURE:
+		if subtype != 0 and unimported_creatures.has(DATA_CREATURE[subtype][NAME_ID]) == false:
+			names.append(DATA_CREATURE[subtype][NAME_ID])
+	return names
+
 func find_subtype_by_name(thingType, findName):
 	var data = data_structure(thingType)
 	for subtype_key in data:

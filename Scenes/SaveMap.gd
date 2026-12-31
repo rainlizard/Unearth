@@ -119,6 +119,10 @@ func save_map(filePath):
 		oMessage.big("Error", "Saving failed while copying map config files. Try saving to a different directory.")
 		queueExit = false
 		return false
+	if oCurrentFormat.selected == Constants.KfxFormat and oCfgLoader.asset_creatures.save(filePath) == false:
+		oMessage.big("Error", "Saving failed while copying imported creature files. Try saving to a different directory.")
+		queueExit = false
+		return false
 	if oTabTileset.save_modified_tilesets(map_filename_no_ext, map_base_dir) == false:
 		oMessage.big("Error", "Saving failed while writing map tileset files. Try saving to a different directory.")
 		queueExit = false

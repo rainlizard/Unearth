@@ -231,6 +231,8 @@ func get_creature_list():
 		if subtype == 0 or HIDDEN_CREATURES.has(subtype) or has_value(creatureList, 0, subtype):
 			continue
 		var creatureName = Things.fetch_id_string(Things.TYPE.CREATURE, subtype)
+		if Things.unimported_creatures.has(creatureName):
+			continue
 		var evil = true
 		if creatureStatsByName.has(creatureName):
 			var properties = creatureStatsByName[creatureName].get("Properties", [])
