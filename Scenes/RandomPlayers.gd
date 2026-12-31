@@ -21,18 +21,6 @@ var occupiedCoordinates = {}
 
 const PLAYER_SIZE = 5
 
-func convert_player_number_to_index(playerNumber):
-	match playerNumber:
-		1: return 0
-		2: return 1
-		3: return 2
-		4: return 3
-		5: return 4 # Intentionally skip player 5
-		6: return 6
-		7: return 7
-		8: return 8
-		_: return 8
-
 func mark_coordinates_as_occupied(centerPos):
 	var halfSize = int(PLAYER_SIZE / 2)
 	for dy in range(-halfSize, halfSize + 1):
@@ -424,7 +412,7 @@ func convert_potential_positions_to_colored_players(imageData):
 func place_colored_player_pixels_at_position(imageData, centerPos, playerNumber):
 	var mapWidth = imageData.get_width()
 	var mapHeight = imageData.get_height()
-	var playerIndex = convert_player_number_to_index(playerNumber)
+	var playerIndex = Constants.SEATS[playerNumber - 1] # White comes last
 	var dungeonHeartColor = Constants.ownerRoomCol[playerIndex]
 	var claimedFloorColor = Constants.ownerFloorCol[playerIndex]
 	
