@@ -309,6 +309,9 @@ func show_file(fileName):
 	for path in layers.values():
 		if path != "":
 			oCfgFullLink.text = format_path(path)
+			var sameFile = path == layers[savedLayer]
+			oCfgFullText.get_parent().visible = not sameFile or is_cfg(fileName)
+			oCfgMinimalText.get_parent().visible = not sameFile or not is_cfg(fileName)
 			break
 	var override = edits[fileName].get("minimal") if edits.has(fileName) else loadedMinimal
 	update_minimal(loaded if text == loadedText else null, override)
