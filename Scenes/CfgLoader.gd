@@ -68,9 +68,10 @@ func load_cfgs(mapPath, mod_zip_paths):
 	for zip_dir in [config_dirs[oConfigFileManager.LOAD_CFG_FXDATA], campaign_zip_dir]:
 		add_sprite_zip_paths(sprite_zip_paths, zip_dir)
 	if mapPath != "":
-		var map_zip_path = mapPath.get_basename() + ".zip"
-		if file_exists_checker.file_exists(map_zip_path) and sprite_zip_paths.has(map_zip_path) == false:
-			sprite_zip_paths.append(map_zip_path)
+		for zip_path in get_map_zip_paths(mapPath):
+			oConfigFileManager.paths_loaded[oConfigFileManager.LOAD_CFG_CURRENT_MAP].append(zip_path)
+			if sprite_zip_paths.has(zip_path) == false:
+				sprite_zip_paths.append(zip_path)
 	for zip_path in mod_zip_paths:
 		if sprite_zip_paths.has(zip_path) == false:
 			sprite_zip_paths.append(zip_path)
@@ -145,11 +146,30 @@ func get_config_directories(mapPath, campaign_cfg_data):
 		oConfigFileManager.LOAD_CFG_CURRENT_MAP: mapPath.get_basename()
 	}
 
+func get_map_zip_paths(map_path):
+	var prefix = map_path.get_file().get_basename().to_lower() + "."
+	var main = []
+	var named = []
+	for path in Utils.get_filetype_in_directory(map_path.get_base_dir(), "zip"):
+		var name = path.get_file().to_lower()
+		if name == prefix + "zip":
+			main.append(path)
+		elif name.begins_with(prefix) and name.get_basename().length() > prefix.length():
+			named.append(path)
+	main.sort()
+	named.sort_custom(self, "path_precedes")
+	return main + named
+
+func path_precedes(a, b): # KeeperFX sorts filenames in lowercase, which places "_" before letters
+	var lower_a = a.to_lower()
+	var lower_b = b.to_lower()
+	return a < b if lower_a == lower_b else lower_a < lower_b
+
 func add_sprite_zip_paths(sprite_zip_paths, zip_dir):
 	if zip_dir == "":
 		return
 	var zip_paths = Utils.get_filetype_in_directory(zip_dir, "zip")
-	zip_paths.sort()
+	zip_paths.sort_custom(self, "path_precedes")
 	for zip_path in zip_paths:
 		if sprite_zip_paths.has(zip_path) == false:
 			sprite_zip_paths.append(zip_path)
