@@ -282,7 +282,11 @@ func refresh():
 
 func update_list_color(index):
 	var fileName = oCfgFileList.get_item_metadata(index)
-	oCfgFileList.set_item_custom_fg_color(index, COLOR_MODIFIED if edits.has(fileName) or is_overridden(files[fileName]) else COLOR_NORMAL)
+	var modified = is_overridden(files[fileName])
+	if edits.has(fileName):
+		var edit = edits[fileName]
+		modified = not edit.has("minimal") or edit.minimal.strip_edges() != ""
+	oCfgFileList.set_item_custom_fg_color(index, COLOR_MODIFIED if modified else COLOR_NORMAL)
 
 
 func show_file(fileName):
