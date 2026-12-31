@@ -151,6 +151,8 @@ func apply(over):
 func diff(inherited):
 	if inherited.text.strip_edges() == "":
 		return {"text": text, "changed": {}, "sources": range(lines.size())}
+	if self == inherited:
+		return {"text": "", "changed": {}, "sources": []}
 	var changed = {}
 	var sources = []
 	var output = PoolStringArray()

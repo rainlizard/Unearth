@@ -195,9 +195,15 @@ func merge(layers, stopLayer = -1):
 	for layer in layers:
 		if layer == stopLayer:
 			break
-		if layers[layer] != "":
-			merged = CfgText.new(merged.apply(CfgText.new(read(layers[layer]))))
+		merged = load_layer(merged, layers[layer])
 	return merged
+
+
+func load_layer(base, path):
+	if path == "":
+		return base
+	var over = CfgText.new(read(path))
+	return over if base.text.strip_edges() == "" else CfgText.new(base.apply(over))
 
 
 func get_text(fileName):
@@ -267,10 +273,12 @@ func show_file(fileName):
 	currentFile = fileName
 	oCfgFullText.readonly = is_cfg(fileName) == false
 	oCfgActions.visible = is_cfg(fileName)
-	loadedText = merge(layers).text if is_cfg(fileName) else read(layers[oConfigFileManager.LOAD_CFG_FXDATA])
-	inherited = merge(layers, get_saved_layer(layers))
+	var savedLayer = get_saved_layer(layers)
+	inherited = merge(layers, savedLayer)
+	var loaded = load_layer(inherited, layers[savedLayer]) if is_cfg(fileName) else inherited
+	loadedText = loaded.text if is_cfg(fileName) else read(layers[oConfigFileManager.LOAD_CFG_FXDATA])
 	var text = edits[fileName].text if edits.has(fileName) else loadedText
-	defaults = inherited if inherited.text.strip_edges() != "" else CfgText.new(loadedText)
+	defaults = inherited if inherited.text.strip_edges() != "" else loaded
 	accepted = text.split("\n")
 	var lists = PoolStringArray()
 	for name in CfgText.LIST_SECTIONS:
@@ -282,8 +290,7 @@ func show_file(fileName):
 	if isAnotherFile or oCfgFullText.text != text:
 		var line = 0 if isAnotherFile else oCfgFullText.cursor_get_line()
 		var scroll = 0 if isAnotherFile else oCfgFullText.scroll_vertical
-		oCfgFullText.text = text
-		oCfgFullText.clear_undo_history()
+		replace_text(oCfgFullText, text)
 		oCfgFullText.cursor_set_line(line)
 		oCfgFullText.scroll_vertical = scroll
 	for path in layers.values():
@@ -291,17 +298,30 @@ func show_file(fileName):
 			set_link(oCfgFullLink, path)
 			break
 	update_actions()
-	update_minimal()
+	update_minimal(loaded if text == loadedText else null)
 
 
-func update_minimal():
+# Godot 3 is slow to replace thousands of lines through the undo stack. MENU_CLEAR clears them directly.
+func replace_text(textEdit, text):
+	var readonly = textEdit.readonly
+	textEdit.readonly = false
+	textEdit.menu_option(TextEdit.MENU_CLEAR)
+	textEdit.readonly = readonly
+	textEdit.text = text
+	textEdit.clear_undo_history()
+
+
+func update_minimal(current = null):
 	oCfgMinimalTimer.stop()
 	var layers = files[currentFile]
 	var savedPath = layers[get_saved_layer(layers)]
-	var minimal = {"text": read(savedPath), "changed": {}, "sources": []}
+	var minimal = {"text": "", "changed": {}, "sources": []}
 	resetLines.clear()
-	if is_cfg(currentFile):
-		var current = CfgText.new(oCfgFullText.text)
+	if not is_cfg(currentFile):
+		minimal.text = read(savedPath)
+	else:
+		if current == null:
+			current = CfgText.new(oCfgFullText.text)
 		minimal = current.diff(inherited)
 		var changes = minimal if defaults == inherited else current.diff(defaults)
 		for line in changes.changed:
@@ -309,7 +329,7 @@ func update_minimal():
 				resetLines[line] = true
 	sources = minimal.sources
 	var scroll = oCfgMinimalText.scroll_vertical
-	oCfgMinimalText.text = minimal.text
+	replace_text(oCfgMinimalText, minimal.text)
 	oCfgMinimalText.scroll_vertical = scroll
 	oCfgFullMarks.marked = minimal.changed
 	oCfgFullText.update()
