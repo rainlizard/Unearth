@@ -80,14 +80,14 @@ func _process(delta):
 		linedit_was_changed()
 		lineEditPreviousText = lineEdit.text
 
-	if previousCurrentDir != current_dir:
-		previousCurrentDir = current_dir
-		currentDirCampaignCfgPath = oCfgLoader.get_campaign_boss_file(current_dir)["path"] # Read cfg files only when the directory changes
+	var dir = get_full_current_dir()
+	if previousCurrentDir != dir:
+		previousCurrentDir = dir
+		currentDirCampaignCfgPath = oCfgLoader.get_campaign_boss_file(dir)["path"] # Read cfg files only when the directory changes
 		working_directory_was_changed()
 	
 	saveInstruction.set("custom_colors/font_color", Color(1,0.5,0.5,1))
 	
-	var dir = current_dir.to_upper()
 	if oGame.keeperfx_is_installed() == true:
 		saveInstruction.text = "Map not playable from this directory. (KeeperFX)"
 		if oGame.is_map_root(dir) == true:
@@ -101,13 +101,13 @@ func _process(delta):
 	else:
 		saveInstruction.text = "Map not playable from this directory. (Original DK)"
 		# Original DK
-		if dir.ends_with("/LEVELS"):
+		if dir.to_upper().ends_with("/LEVELS"):
 			saveInstruction.text = "Map playable from this directory. (Original DK)"
 			saveInstruction.set("custom_colors/font_color", Color(0.5,1.0,0.5,1))
 
 func working_directory_was_changed():
 	if oCurrentMap.path == "":
-		var newMapNumber = determine_next_available_map_number_in_dir(current_dir)
+		var newMapNumber = determine_next_available_map_number_in_dir(get_full_current_dir())
 		yield(get_tree(),'idle_frame')
 		lineEdit.text = 'map' + str(newMapNumber)
 		line_edit_focus_exited()
@@ -145,11 +145,14 @@ func _on_FileDialogSaveAs_visibility_changed():
 	else:
 		oUi.show_tools()
 
-func determine_next_available_map_number_in_dir(path):
+# On Windows, current_dir is missing the drive letter because the dialog shows it in a separate dropdown
+func get_full_current_dir():
 	if OS.get_name() == "Windows":
 		var driveOptionButton = get_vbox().get_child(0).get_child(2).get_child(0)
-		path = driveOptionButton.get_item_text(driveOptionButton.selected).plus_file(path)
-	
+		return driveOptionButton.get_item_text(driveOptionButton.selected).plus_file(current_dir)
+	return current_dir
+
+func determine_next_available_map_number_in_dir(path):
 	var mapFileNumbers = []
 	var dir = Directory.new()
 	if dir.open(path) == OK:
