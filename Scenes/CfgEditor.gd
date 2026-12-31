@@ -11,7 +11,6 @@ onready var oCfgFileList = Nodelist.list["oCfgFileList"]
 onready var oCfgCollapseButton = Nodelist.list["oCfgCollapseButton"]
 onready var oCfgExpandButton = Nodelist.list["oCfgExpandButton"]
 onready var oCfgRestoreButton = Nodelist.list["oCfgRestoreButton"]
-onready var oCfgFullLink = Nodelist.list["oCfgFullLink"]
 onready var oCfgFullText = Nodelist.list["oCfgFullText"]
 onready var oCfgFullMarks = Nodelist.list["oCfgFullMarks"]
 onready var oCfgMinimalLink = Nodelist.list["oCfgMinimalLink"]
@@ -54,7 +53,6 @@ func _ready():
 	oCfgMinimalText.connect("text_changed", self, "_on_CfgMinimalText_text_changed")
 	oCfgMinimalText.connect("focus_entered", self, "_on_CfgMinimalText_focus_entered")
 	oCfgMinimalTimer.connect("timeout", self, "update_minimal")
-	oCfgFullLink.hint_tooltip = "Do not edit the original file on disk."
 	oCfgMinimalLink.connect("pressed", self, "_on_link_pressed")
 	for textEdit in [oCfgFullText, oCfgMinimalText]:
 		textEdit.add_color_override("background_color", oScriptTextEdit.get_color("background_color"))
@@ -322,7 +320,6 @@ func show_file(fileName):
 		oCfgMinimalText.clear_undo_history()
 	for path in layers.values():
 		if path != "":
-			oCfgFullLink.text = format_path(path)
 			update_view(path == layers[savedLayer])
 			break
 	var override = edits[fileName].get("minimal") if edits.has(fileName) else loadedMinimal

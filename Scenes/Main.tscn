@@ -7259,15 +7259,7 @@ size_flags_horizontal = 3
 [node name="CfgActions" type="HBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
 margin_right = 699.0
 margin_bottom = 27.0
-
-[node name="CfgFullLink" type="Label" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
-margin_top = 3.0
-margin_right = 567.0
-margin_bottom = 24.0
-mouse_filter = 1
-size_flags_horizontal = 3
-custom_colors/font_color = Color( 1, 1, 1, 1 )
-clip_text = true
+alignment = 2
 
 [node name="CfgCollapseButton" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
 text = "<-"
