@@ -77,7 +77,7 @@ func _ready():
 	# Item IDs count up in display order, separators ("") are skipped
 	add_menu_items(oMenuButtonFile, "_on_FileSubmenu_Pressed", ["New map", "Open map", "Browse maps", "Open recent", "", "Save map", "Save map as", "Reload map", "Backups", "", "Image to map", "Export preview", "", "Preferences", "", "Exit"])
 	add_menu_items(oMenuButtonEdit, "_on_EditSubmenu_Pressed", ["Undo", "", "Update all slabs", "Resize map"])
-	add_menu_items(oMenuButtonMap, "_on_MapSubmenu_Pressed", ["Map properties", "", "Slabset", "Config", "", "Open map folder"])
+	add_menu_items(oMenuButtonMap, "_on_MapSubmenu_Pressed", ["Map properties", "Config", "Slabset", "", "Open map folder"])
 	add_menu_items(oMenuButtonScript, "_on_ScriptSubmenu_Pressed", ["DKScript editor", "", "Open DKScript file", "Open Lua file", "Open log", "", "Script command reference"])
 	add_menu_items(oMenuButtonView, "_on_ViewSubmenu_Pressed", ["3D: 1st person", "", "Instance list", "Grid data", "Creature stats", "Animation viewer"])
 	add_menu_items(oMenuButtonHelp, "_on_HelpSubmenu_Pressed", ["Controls", "", "Creating a new campaign", "File format reference", "Workshop", "", "Changelog", "Report bugs & submit suggestions", "About"])
@@ -246,8 +246,8 @@ func _on_MapSubmenu_Pressed(pressedID):
 				oMessage.quick("No currently opened map.")
 			else:
 				Utils.popup_centered(oMapSettingsWindow)
-		1: oSlabsetWindow.popup_on_right_side() # Slabset
-		2: Utils.popup_centered(oCfgEditor) # Config
+		1: Utils.popup_centered(oCfgEditor) # Config
+		2: oSlabsetWindow.popup_on_right_side() # Slabset
 		3: open_externally(oCurrentMap.path.get_base_dir(), "No map path detected. Try saving first.") # Open map folder
 
 func _on_ScriptSubmenu_Pressed(pressedID):
