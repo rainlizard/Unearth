@@ -7912,7 +7912,7 @@ margin_left = 224.0
 margin_right = 796.0
 margin_bottom = 580.0
 rect_clip_content = true
-mouse_default_cursor_shape = 10
+mouse_default_cursor_shape = 13
 size_flags_horizontal = 3
 
 [node name="VBoxContainer" type="VBoxContainer" parent="Ui/UiSystem/AnimationViewer/MarginContainer/HBoxContainer"]
