@@ -85,7 +85,7 @@ func _init(setText):
 			continue
 		elif lineText.begins_with(";"):
 			line.type = COMMENT
-			comments[lineText] = true
+			comments[lineText] = number
 			section.comments.append(lineText)
 		elif section.has("header"):
 			line.type = KEY
@@ -205,7 +205,9 @@ func sources_for(over):
 	for line in over.lines:
 		var number = -1
 		var section = sections.get(line.section)
-		if section != null:
+		if line.type == COMMENT:
+			number = comments.get(line.text, -1)
+		elif section != null:
 			if line.type == SECTION:
 				number = section.header
 				entry = 0

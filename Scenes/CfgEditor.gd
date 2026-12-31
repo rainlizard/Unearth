@@ -69,10 +69,14 @@ func draw_values(textEdit):
 	var end = min(textEdit.get_line_count(), first + textEdit.get_visible_rows() + 2)
 	var buttons = 0
 	for line in range(first, end):
-		if textEdit == oCfgFullText and resetLines.has(line):
-			show_reset_button(buttons, line)
-			buttons += 1
 		var row = textEdit.get_line(line)
+		if textEdit == oCfgFullText and resetLines.has(line):
+			show_reset_button(buttons, line, cover_line_number(textEdit, line))
+			buttons += 1
+		elif textEdit == oCfgMinimalText and line < sources.size() and sources[line] == -1 and row.strip_edges() != "":
+			var gutter = cover_line_number(textEdit, line)
+			var x = int((gutter.size.x - font.get_string_size("!").x) / 2)
+			textEdit.draw_char(font, gutter.position + Vector2(x, baseline), "!", "", Color.orange)
 		var equals = row.find("=")
 		var comment = row.find(";")
 		if equals < 0 or (comment >= 0 and comment < equals) or row.strip_edges().begins_with("["):
@@ -94,21 +98,26 @@ func draw_values(textEdit):
 			oCfgFullMarks.get_child(i).hide()
 
 
+func cover_line_number(textEdit, line):
+	var height = textEdit.get_line_height()
+	var width = str(textEdit.get_line_count()).length() * textEdit.get_font("font").get_string_size("0").x
+	var gutter = Rect2(0, (line - textEdit.scroll_vertical) * height, width, height)
+	textEdit.draw_rect(gutter, textEdit.get_color("background_color"))
+	return gutter
+
+
 # Reuse one button per visible override as the editor scrolls.
-func show_reset_button(index, line):
+func show_reset_button(index, line, gutter):
 	if index == oCfgFullMarks.get_child_count():
 		var button = REVERT_BUTTON.instance()
 		button.rect_min_size = Vector2.ZERO
 		button.connect("pressed", self, "_on_revert_pressed", [button])
 		oCfgFullMarks.add_child(button)
 	var revert = oCfgFullMarks.get_child(index)
-	var height = oCfgFullText.get_line_height()
-	var width = str(oCfgFullText.get_line_count()).length() * oCfgFullText.get_font("font").get_string_size("0").x
-	var y = (line - oCfgFullText.scroll_vertical) * height
-	oCfgFullText.draw_rect(Rect2(0, y, width, height), oCfgFullText.get_color("background_color"))
-	var size = min(height, width + 4)
+	var size = min(gutter.size.y, gutter.size.x + 4)
 	revert.rect_size = Vector2(size, size)
-	revert.rect_position = Vector2(max(0, int((width - size) / 2)), y + int((height - size) / 2))
+	revert.rect_position = gutter.position + ((gutter.size - revert.rect_size) / 2).floor()
+	revert.rect_position.x = max(0, revert.rect_position.x)
 	revert.set_meta("line", line)
 	revert.show()
 
