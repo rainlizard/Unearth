@@ -24,6 +24,7 @@ const COLOR_MODIFIED_ROW = Color8(18, 17, 35) # Added to the background, which b
 var files = {} # {name: {LOAD_CFG_FXDATA: path, LOAD_CFG_CAMPAIGN: path, LOAD_CFG_CURRENT_MAP: path}}, each loaded over the previous. "" for those that don't exist.
 var edits = {} # Full text before and after editing, plus the exact override when edited in the minimal pane
 var currentFile = "rules.cfg"
+var currentIndex = -1
 var loadedText = ""
 var loadedMinimal = ""
 var minimalText = ""
@@ -273,7 +274,10 @@ func refresh():
 			if path != "":
 				tooltip.append(path)
 		oCfgFileList.set_item_tooltip(index, "\n".join(tooltip))
-		update_list_color(index)
+		var layers = files[fileName]
+		var savedLayer = get_saved_layer(layers)
+		var content = get_minimal_text(fileName, layers, savedLayer) if edits.has(fileName) else read(layers[savedLayer])
+		update_list_color(index, content)
 	if not names.empty():
 		var selected = currentFile if files.has(currentFile) else names[0]
 		oCfgFileList.select(names.find(selected))
@@ -284,12 +288,8 @@ func refresh():
 		oCfgResetList.hide()
 
 
-func update_list_color(index):
-	var fileName = oCfgFileList.get_item_metadata(index)
-	var modified = is_overridden(files[fileName])
-	if edits.has(fileName):
-		var edit = edits[fileName]
-		modified = not edit.has("minimal") or edit.minimal.strip_edges() != ""
+func update_list_color(index, content):
+	var modified = content.strip_edges() != ""
 	oCfgFileList.set_item_custom_fg_color(index, COLOR_MODIFIED if modified else COLOR_NORMAL)
 
 
@@ -297,6 +297,7 @@ func show_file(fileName):
 	var layers = files[fileName]
 	var isAnotherFile = fileName != currentFile
 	currentFile = fileName
+	currentIndex = oCfgFileList.get_selected_items()[0]
 	oCfgFullText.readonly = is_cfg(fileName) == false
 	oCfgMinimalText.readonly = false
 	oCfgResetList.hide()
@@ -360,6 +361,7 @@ func update_minimal(current = null, override = null):
 			if current.lines[line].type == CfgText.KEY:
 				resetLines[line] = true
 	minimalText = minimal.text if override == null else override
+	update_list_color(currentIndex, minimalText)
 	sources = minimal.sources
 	if is_cfg(currentFile) and minimalText != minimal.text:
 		sources = current.sources_for(CfgText.new(minimalText))
@@ -402,6 +404,8 @@ func _on_CfgFileList_gui_input(event):
 
 func _on_CfgFileList_item_selected(index):
 	if oCfgFileList.is_item_selectable(index):
+		if not oCfgMinimalTimer.is_stopped():
+			update_minimal()
 		show_file(oCfgFileList.get_item_metadata(index))
 
 
@@ -496,7 +500,6 @@ func record_edit(override = null):
 		if override != null:
 			edits[currentFile].minimal = override
 		oEditor.mapHasBeenEdited = true
-	update_list_color(oCfgFileList.get_selected_items()[0])
 
 
 func _on_CfgMinimalText_focus_entered():
