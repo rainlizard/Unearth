@@ -14,11 +14,11 @@ onready var oCfgFullMarks = Nodelist.list["oCfgFullMarks"]
 onready var oCfgMinimalLink = Nodelist.list["oCfgMinimalLink"]
 onready var oCfgMinimalText = Nodelist.list["oCfgMinimalText"]
 onready var oCfgActions = Nodelist.list["oCfgActions"]
-onready var oCfgResetLine = Nodelist.list["oCfgResetLine"]
 onready var oCfgResetList = Nodelist.list["oCfgResetList"]
 onready var oCfgEditHint = Nodelist.list["oCfgEditHint"]
 onready var oCfgMinimalTimer = Nodelist.list["oCfgMinimalTimer"]
 
+const REVERT_BUTTON = preload("res://Class/GenericRevertButton.tscn")
 const COLOR_NORMAL = Color8(145, 142, 169)
 const COLOR_COMMENT = Color8(105, 102, 121) # COLOR_NORMAL greyed out like the script editor's REM lines
 const COLOR_MODIFIED = Color.white
@@ -33,6 +33,7 @@ var sources = [] # The line on the left for each line on the right
 var accepted = PoolStringArray()
 var defaults
 var editHint = ""
+var resetLines = {}
 
 
 func _ready():
@@ -41,8 +42,7 @@ func _ready():
 	oCfgFileList.connect("gui_input", self, "_on_CfgFileList_gui_input")
 	oCfgFullText.connect("text_changed", self, "_on_CfgFullText_text_changed")
 	oCfgFullText.connect("cursor_changed", self, "update_actions")
-	oCfgResetLine.connect("pressed", self, "reset_line")
-	oCfgResetList.connect("pressed", self, "reset_line", [true])
+	oCfgResetList.connect("pressed", self, "reset_section")
 	oCfgMinimalText.connect("gui_input", self, "_on_CfgMinimalText_gui_input")
 	oCfgMinimalTimer.connect("timeout", self, "update_minimal")
 	for link in [oCfgFullLink, oCfgMinimalLink]:
@@ -66,7 +66,11 @@ func draw_values(textEdit):
 	var baseline = font.get_ascent() + int((textEdit.get_line_height() - font.get_height()) / 2)
 	var first = int(textEdit.scroll_vertical)
 	var end = min(textEdit.get_line_count(), first + textEdit.get_visible_rows() + 2)
+	var buttons = 0
 	for line in range(first, end):
+		if textEdit == oCfgFullText and resetLines.has(line):
+			show_reset_button(buttons, line)
+			buttons += 1
 		var row = textEdit.get_line(line)
 		var equals = row.find("=")
 		var comment = row.find(";")
@@ -83,6 +87,37 @@ func draw_values(textEdit):
 			var rect = textEdit.get_rect_at_line_column(line, column)
 			if rect.position.x >= 0:
 				textEdit.draw_char(font, rect.position + Vector2(0, baseline), row[column], "", color)
+
+	if textEdit == oCfgFullText:
+		for i in range(buttons, oCfgFullMarks.get_child_count()):
+			oCfgFullMarks.get_child(i).hide()
+
+
+# Reuse one button per visible override as the editor scrolls.
+func show_reset_button(index, line):
+	if index == oCfgFullMarks.get_child_count():
+		var button = REVERT_BUTTON.instance()
+		button.rect_min_size = Vector2.ZERO
+		button.connect("pressed", self, "_on_revert_pressed", [button])
+		oCfgFullMarks.add_child(button)
+	var revert = oCfgFullMarks.get_child(index)
+	var height = oCfgFullText.get_line_height()
+	var width = str(oCfgFullText.get_line_count()).length() * oCfgFullText.get_font("font").get_string_size("0").x
+	var y = (line - oCfgFullText.scroll_vertical) * height
+	oCfgFullText.draw_rect(Rect2(0, y, width, height), oCfgFullText.get_color("background_color"))
+	var size = min(height, width + 4)
+	revert.rect_size = Vector2(size, size)
+	revert.rect_position = Vector2(max(0, int((width - size) / 2)), y + int((height - size) / 2))
+	revert.set_meta("line", line)
+	revert.show()
+
+
+func _on_revert_pressed(button):
+	reset_line(button.get_meta("line"))
+
+
+func reset_section():
+	reset_line(oCfgFullText.cursor_get_line(), true)
 
 
 func start(mapPath): # A map was opened
@@ -264,8 +299,14 @@ func update_minimal():
 	var layers = files[currentFile]
 	var savedPath = layers[get_saved_layer(layers)]
 	var minimal = {"text": read(savedPath), "changed": {}, "sources": []}
+	resetLines.clear()
 	if is_cfg(currentFile):
-		minimal = CfgText.new(oCfgFullText.text).diff(inherited)
+		var current = CfgText.new(oCfgFullText.text)
+		minimal = current.diff(inherited)
+		var changes = minimal if defaults == inherited else current.diff(defaults)
+		for line in changes.changed:
+			if current.lines[line].type == CfgText.KEY:
+				resetLines[line] = true
 	sources = minimal.sources
 	var scroll = oCfgMinimalText.scroll_vertical
 	oCfgMinimalText.text = minimal.text
@@ -314,8 +355,6 @@ func update_actions():
 	oCfgResetList.disabled = not defaults.sections.has(list)
 	oCfgEditHint.text = "Add, edit or remove lines" if list != "" else editHint
 	oCfgEditHint.hint_tooltip = oCfgEditHint.text
-	var row = accepted[number].strip_edges()
-	oCfgResetLine.disabled = row.empty() or row.begins_with("[") or row.begins_with(";")
 
 
 func section_end(cfg, header):
@@ -325,8 +364,7 @@ func section_end(cfg, header):
 	return end
 
 
-func reset_line(wholeList = false):
-	var first = oCfgFullText.cursor_get_line()
+func reset_line(first, wholeList = false):
 	var current = CfgText.new(oCfgFullText.text)
 	var line = current.lines[first]
 	var section = defaults.sections.get(line.section)
@@ -385,6 +423,8 @@ func _on_CfgFullText_text_changed():
 
 
 func accept_rows(rows):
+	if rows.size() != accepted.size():
+		resetLines.clear()
 	accepted = rows
 	update_actions()
 	if oCfgFullText.text == loadedText:

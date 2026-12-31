@@ -7247,9 +7247,6 @@ underline = 2
 
 [node name="CfgActions" type="HBoxContainer" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide"]
 
-[node name="CfgResetLine" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
-text = "Reset line"
-
 [node name="CfgResetList" type="Button" parent="Ui/UiSystem/CfgEditor/MarginContainer/HBoxContainer/HSplitContainer/CfgFullSide/CfgActions"]
 text = "Reset section"
 
