@@ -6,11 +6,11 @@ onready var oLineEditFilter = Nodelist.list["oLineEditFilter"]
 onready var oMapBrowser = Nodelist.list["oMapBrowser"]
 
 var searchResultTreeItemDirs = [] # Just used for killing items with no children
-var maxMapDepth = 0
 
 
 func _ready():
 	set_column_expand(0,false)
+	connect("item_collapsed", self, "_on_item_collapsed")
 
 
 func update_dynamic_tree():
@@ -31,20 +31,37 @@ func search_tree(searchText, collapseResults):
 	create_item() # Create root
 	get_root().set_text(0,"maptree root")
 	
-	maxMapDepth = 0
 	get_tree_items_recursively(oSourceMapTree.get_root(), get_root(), searchText, collapseResults)
-	# Reserve enough room for a map number even in nested campaign folders.
-	var indent = maxMapDepth * get_constant("item_margin")
-	var width = get_font("font").get_string_size("map00000").x
-	set_column_min_width(0, max(180, indent + width + 2 * get_constant("hseparation")))
 	oSourceMapTree.kill_childless_tree_items(searchResultTreeItemDirs)
+	update_column_width()
 	
 	print('Tree searched in: '+str(OS.get_ticks_msec()-CODETIME_START)+'ms')
 	
 	highlight_current_map()
 
 
-func get_tree_items_recursively(fromItem, toItem, searchText, collapseResults, depth = 1):
+func _on_item_collapsed(_item):
+	update_column_width()
+
+
+func update_column_width():
+	# Reserve enough room for a map number in the deepest folder that's currently expanded.
+	var indent = get_visible_depth(get_root()) * get_constant("item_margin")
+	var width = get_font("font").get_string_size("map00000").x
+	set_column_min_width(0, max(180, indent + width + 2 * get_constant("hseparation")))
+
+
+func get_visible_depth(item):
+	var depth = 0
+	if item.collapsed == false:
+		var child = item.get_children()
+		while child != null:
+			depth = max(depth, 1 + get_visible_depth(child))
+			child = child.get_next()
+	return depth
+
+
+func get_tree_items_recursively(fromItem, toItem, searchText, collapseResults):
 	var currentSlbPath = ""
 	if oCurrentMap.currentFilePaths.has("SLB") == true:
 		currentSlbPath = oCurrentMap.currentFilePaths["SLB"][oCurrentMap.PATHSTRING]
@@ -65,7 +82,7 @@ func get_tree_items_recursively(fromItem, toItem, searchText, collapseResults, d
 						newTreeItem.set_collapsed(collapseResults)
 				
 				searchResultTreeItemDirs.append(newTreeItem)
-				get_tree_items_recursively(fromItem, newTreeItem, searchText, collapseResults, depth + 1)
+				get_tree_items_recursively(fromItem, newTreeItem, searchText, collapseResults)
 			else: #is_a_file
 				var allowDisplay = true
 				
@@ -78,7 +95,6 @@ func get_tree_items_recursively(fromItem, toItem, searchText, collapseResults, d
 				if allowDisplay == true:
 					newTreeItem = oSourceMapTree.add_tree_file(self, toItem, path)
 					newTreeItem.set_text(1, mapName)
-					maxMapDepth = max(maxMapDepth, depth)
 					
 					# Scrolls the tree to the map you've opened
 					if path == currentSlbPath:
