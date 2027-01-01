@@ -87,8 +87,8 @@ func load_cfgs(mapPath, mod_zip_paths, assets):
 	var config_dirs = get_config_directories(mapPath, campaign_cfg)
 	var sprite_zip_paths = []
 	for species in assets: # These come first, so every other zip has priority over them
-		var asset_zip = asset_creatures.get_zip(assets[species])
-		if asset_zip != "" and mod_zip_paths.has(asset_zip) == false:
+		var asset_zip = asset_creatures.sprite_zips[species]
+		if asset_zip != "" and not mod_zip_paths.has(asset_zip) and not sprite_zip_paths.has(asset_zip):
 			sprite_zip_paths.append(asset_zip)
 	var campaign_zip_dir = config_dirs[oConfigFileManager.LOAD_CFG_CAMPAIGN] if campaign_cfg.get("common", {}).get("CONFIGS_LOCATION", "") != "" else ""
 	for zip_dir in [config_dirs[oConfigFileManager.LOAD_CFG_FXDATA], campaign_zip_dir]:
